@@ -1,5 +1,11 @@
 import { prisma } from '../../config/prisma';
-import { DAYS_ID } from './attendanceHelper';
+import {
+  DAY_ORDER,
+  DAYS_ID,
+  evaluateSessionWindow,
+  extractSessionName,
+  getWibNow,
+} from './attendanceHelper';
 
 export interface CurrentUserPayload {
   role?: string;
@@ -10,124 +16,132 @@ export const getAttendanceTodayService = async (
   currentUser: CurrentUserPayload,
   queryLocationId?: string,
 ) => {
-  const now = new Date();
-  const todayName = DAYS_ID[now.getDay()];
-  const todayDateStr = now.toISOString().slice(0, 10);
+  const wibNow = getWibNow();
+  const locationId =
+    currentUser.role === 'POOL_MANAGER'
+      ? currentUser.locationId ?? undefined
+      : queryLocationId;
 
-  let locationId = queryLocationId;
-  if (currentUser.role === 'POOL_MANAGER') {
-    locationId = currentUser.locationId ?? undefined;
-  }
-
-  // 1. Eksekusi 4 query database secara paralel dengan Promise.all
-  const [
-    instructorSchedules,
-    studentRegistrations,
-    locations,
-    existingAttendances,
-  ] = await Promise.all([
-    prisma.schedule.findMany({
-      where: {
-        dayOfWeek: todayName,
-        ...(locationId ? { locationId } : {}),
-      },
-      include: {
-        instructor: {
-          select: { id: true, fullName: true, isActive: true },
+  const [allSchedules, studentRegs, locations, sessionTimes, existingAtts] =
+    await Promise.all([
+      prisma.schedule.findMany({
+        where: { ...(locationId ? { locationId } : {}) },
+        include: {
+          instructor: { select: { id: true, fullName: true } },
+          location: { select: { id: true, name: true } },
         },
-        location: {
-          select: { id: true, name: true },
+      }),
+      prisma.registration.findMany({
+        where: {
+          type: 'NEW_STUDENT',
+          status: 'APPROVED',
+          ...(locationId ? { locationId } : {}),
         },
-      },
-    }),
-    prisma.registration.findMany({
-      where: {
-        type: 'NEW_STUDENT',
-        status: 'APPROVED',
-        ...(locationId ? { locationId } : {}),
-      },
-      include: {
-        user: {
-          select: {
-            id: true,
-            fullName: true,
-            isActive: true,
-            studentProfile: true,
+        include: {
+          user: { select: { fullName: true, studentProfile: true } },
+        },
+      }),
+      prisma.location.findMany({ select: { id: true, name: true } }),
+      prisma.sessionTime.findMany({
+        select: {
+          dayOfWeek: true,
+          sessionName: true,
+          startTime: true,
+          endTime: true,
+          locationId: true,
+        },
+      }),
+      prisma.attendance.findMany({
+        where: {
+          date: {
+            gte: new Date(`${wibNow.todayDateStr}T00:00:00.000+07:00`),
+            lte: new Date(`${wibNow.todayDateStr}T23:59:59.999+07:00`),
           },
         },
-      },
-    }),
-    prisma.location.findMany({
-      select: { id: true, name: true },
-    }),
-    prisma.attendance.findMany({
-      where: {
-        date: {
-          gte: new Date(`${todayDateStr}T00:00:00.000Z`),
-          lte: new Date(`${todayDateStr}T23:59:59.999Z`),
-        },
-      },
-      select: {
-        role: true,
-        name: true,
-        status: true,
-      },
-    }),
-  ]);
+        select: { role: true, name: true, status: true },
+      }),
+    ]);
 
   const locationMap = new Map(locations.map((l) => [l.id, l.name]));
-
-  const matchingStudents = studentRegistrations.filter((reg) => {
-    if (!reg.firstMeetDate) return false;
-    const meetDate = new Date(reg.firstMeetDate);
-    const meetDay = DAYS_ID[meetDate.getDay()];
-    return meetDay === todayName;
-  });
-
-  const attendanceStatusMap = new Map(
-    existingAttendances.map((a) => [`${a.role}|${a.name}`, a.status]),
+  const statusMap = new Map(
+    existingAtts.map((a) => [`${a.role}|${a.name}`, a.status]),
   );
 
-  const people: any[] = [];
+  const people: Array<Record<string, unknown>> = [];
   const addedKeys = new Set<string>();
 
-  for (const s of instructorSchedules) {
-    if (!s.instructor) continue;
-    const key = `Pelatih|${s.instructor.fullName}`;
-    if (!addedKeys.has(key)) {
-      addedKeys.add(key);
-      people.push({
-        peran: 'Pelatih',
-        nama: s.instructor.fullName,
-        lokasi: s.location?.name ?? 'Kolam',
-        sesi: s.sessionName,
-        status: attendanceStatusMap.get(key) ?? 'Tidak Hadir',
-      });
-    }
+  for (const s of allSchedules) {
+    if (s.studentId !== null || !s.instructor) continue;
+    const pureSess = extractSessionName(s.sessionName);
+    const locName = s.location?.name ?? 'Kolam';
+    const key = `Pelatih|${s.instructor.fullName}|${locName}|${s.dayOfWeek}|${pureSess}`;
+    if (addedKeys.has(key)) continue;
+    addedKeys.add(key);
+
+    const win = evaluateSessionWindow(
+      s.dayOfWeek,
+      pureSess,
+      s.locationId,
+      sessionTimes,
+      wibNow,
+    );
+    people.push({
+      peran: 'Pelatih',
+      nama: s.instructor.fullName,
+      lokasi: locName,
+      hari: s.dayOfWeek,
+      sesi: pureSess,
+      ...win,
+      status: statusMap.get(`Pelatih|${s.instructor.fullName}`) ?? 'Tidak Hadir',
+    });
   }
 
-  for (const reg of matchingStudents) {
-    const studentName =
-      reg.user?.studentProfile?.fullName || reg.user?.fullName;
-    if (!studentName) continue;
-    const key = `Murid|${studentName}`;
-    if (!addedKeys.has(key)) {
-      addedKeys.add(key);
-      const locName = reg.locationId ? locationMap.get(reg.locationId) ?? '-' : '-';
-      people.push({
-        peran: 'Murid',
-        nama: studentName,
-        lokasi: locName,
-        sesi: reg.firstMeetSession ?? 'Sesi 1',
-        status: attendanceStatusMap.get(key) ?? 'Tidak Hadir',
-      });
-    }
+  for (const reg of studentRegs) {
+    const name = reg.user?.studentProfile?.fullName || reg.user?.fullName;
+    if (!name || !reg.firstMeetDate) continue;
+    const meetDay = DAYS_ID[new Date(reg.firstMeetDate).getDay()] ?? 'Senin';
+    const pureSess = extractSessionName(reg.firstMeetSession);
+    const locName = reg.locationId ? locationMap.get(reg.locationId) ?? '-' : '-';
+    const key = `Murid|${name}|${locName}|${meetDay}|${pureSess}`;
+    if (addedKeys.has(key)) continue;
+    addedKeys.add(key);
+
+    const win = evaluateSessionWindow(
+      meetDay,
+      pureSess,
+      reg.locationId,
+      sessionTimes,
+      wibNow,
+    );
+    people.push({
+      peran: 'Murid',
+      nama: name,
+      lokasi: locName,
+      hari: meetDay,
+      sesi: pureSess,
+      ...win,
+      status: statusMap.get(`Murid|${name}`) ?? 'Tidak Hadir',
+    });
   }
+
+  people.sort((a, b) => {
+    if (a.canAttend !== b.canAttend) return a.canAttend ? -1 : 1;
+    const todayDiff =
+      (a.hari === wibNow.todayName ? 0 : 1) -
+      (b.hari === wibNow.todayName ? 0 : 1);
+    if (todayDiff !== 0) return todayDiff;
+    const dayDiff =
+      (DAY_ORDER[String(a.hari)] ?? 99) - (DAY_ORDER[String(b.hari)] ?? 99);
+    if (dayDiff !== 0) return dayDiff;
+    return String(a.startTime ?? '').localeCompare(String(b.startTime ?? ''));
+  });
 
   return {
-    today: todayName,
-    date: todayDateStr,
+    today: wibNow.todayName,
+    date: wibNow.todayDateStr,
+    currentTime: wibNow.currentTimeStr,
     totalItems: people.length,
+    activeCount: people.filter((p) => p.canAttend).length,
     data: people,
   };
 };
