@@ -31,7 +31,7 @@ export const toggleCoachRegistrationService = async (
   });
 
   // Revalidasi cache CDN di Vercel secara otomatis
-  revalidateVercelTags(['locations', 'stats']);
+  await revalidateVercelTags(['locations', 'stats']);
 
   return {
     id: updated.id,

@@ -6,7 +6,10 @@
 export async function revalidateCdn(tags: string[]): Promise<void> {
   if (!tags || tags.length === 0) return;
 
-  const baseLanding = process.env.LANDING_PAGE_URL || process.env.URL_LANDING_PAGE || '';
+  const isDev = process.env.NODE_ENV === 'development';
+  const baseLanding = isDev
+    ? 'http://localhost:3000'
+    : process.env.LANDING_PAGE_URL || process.env.URL_LANDING_PAGE || '';
   const revalidateUrl = baseLanding
     ? `${baseLanding.replace(/\/+$/, '')}/api/revalidate`
     : process.env.FRONTEND_REVALIDATE_URL ||
@@ -30,6 +33,7 @@ export async function revalidateCdn(tags: string[]): Promise<void> {
         'x-revalidate-secret': secret,
       },
       body: JSON.stringify({ tags }),
+      signal: AbortSignal.timeout(3000),
     });
 
     if (!res.ok) {

@@ -31,7 +31,7 @@ export const deleteAreaService = async (params: unknown) => {
   });
 
   // Purge CDN cache tags di latar belakang
-  revalidateVercelTags(['areas', 'locations', 'stats']);
+  await revalidateVercelTags(['areas', 'locations', 'stats']);
 
   return true;
 };

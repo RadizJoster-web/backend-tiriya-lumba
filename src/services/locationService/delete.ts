@@ -20,7 +20,7 @@ export const deleteLocationService = async (params: unknown) => {
   ]);
 
   // Purge CDN cache tags di latar belakang
-  revalidateVercelTags(['locations', 'stats']);
+  await revalidateVercelTags(['locations', 'stats']);
 
   return true;
 };

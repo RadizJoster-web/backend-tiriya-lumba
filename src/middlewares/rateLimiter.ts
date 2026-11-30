@@ -1,9 +1,10 @@
 import rateLimit from 'express-rate-limit';
 
-// Rate Limiter Global (Untuk semua rute umum)
+// Rate Limiter Global (Untuk semua rute umum, kecualikan streaming file & preflight)
 export const globalRateLimit = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 Menit per max request
-  max: 100, // Maximal 100 request
+  max: process.env.NODE_ENV === 'production' ? 500 : 2000,
+  skip: (req) => req.path.startsWith('/files/') || req.method === 'OPTIONS',
   standardHeaders: true, // Mengembalikan info rate limit di header 'RateLimit-*'
   legacyHeaders: false, // Mematikan header lama `X-RateLimit-*`
   message: {

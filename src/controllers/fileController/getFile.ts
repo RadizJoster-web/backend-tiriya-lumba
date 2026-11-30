@@ -22,8 +22,16 @@ export const getFile = async (req: Request, res: Response) => {
       res.setHeader('Content-Length', contentLength);
     }
 
+    const isPrivateFolder =
+      fileKey.startsWith('payments/') || fileKey.startsWith('cvs/');
+
     res.setHeader('Content-Disposition', 'inline');
-    res.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800');
+    res.setHeader(
+      'Cache-Control',
+      isPrivateFolder
+        ? 'private, no-store, no-cache, must-revalidate'
+        : 'public, max-age=86400, stale-while-revalidate=604800',
+    );
 
     stream.on('error', (err) => {
       console.error('[Stream Error]:', err);

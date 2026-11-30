@@ -10,7 +10,7 @@ export const createSessionService = async (body: unknown) => {
   });
 
   // Purge CDN cache tags di latar belakang
-  revalidateVercelTags(['sessions']);
+  await revalidateVercelTags(['sessions']);
 
   return created;
 };

@@ -124,7 +124,7 @@ export const approveRegistrationService = async (
   });
 
   // Purge CDN cache stats di latar belakang karena jumlah murid/guru bertambah
-  revalidateVercelTags(['stats']);
+  await revalidateVercelTags(['stats']);
 
   return {
     registrationId: registration.id,

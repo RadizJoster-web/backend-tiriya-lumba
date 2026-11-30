@@ -21,7 +21,7 @@ export const updateSessionService = async (params: unknown, body: unknown) => {
   });
 
   // Purge CDN cache tags di latar belakang
-  revalidateVercelTags(['sessions']);
+  await revalidateVercelTags(['sessions']);
 
   return updated;
 };

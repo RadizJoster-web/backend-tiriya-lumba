@@ -10,7 +10,7 @@ export const createPackageService = async (body: unknown) => {
   });
 
   // Purge CDN cache tags di latar belakang
-  revalidateVercelTags(['packages', 'locations']);
+  await revalidateVercelTags(['packages', 'locations']);
 
   return created;
 };

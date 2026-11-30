@@ -19,7 +19,7 @@ export const createAreaService = async (body: unknown) => {
   });
 
   // Purge CDN cache tags di latar belakang
-  revalidateVercelTags(['areas', 'locations', 'stats']);
+  await revalidateVercelTags(['areas', 'locations', 'stats']);
 
   return created;
 };
