@@ -2,6 +2,7 @@ import { prisma } from '../../config/prisma';
 import { AppError } from '../../utils/appError';
 import { registerStudentSchema } from './registerSchema';
 import { validateStudentCapacityAndClash } from './studentCapacityGuard';
+import { validateFirstMeetSessionTime } from './sessionTimeGuard';
 import { runTransactionWithRetry } from '../../utils/prismaTransaction';
 
 export const registerStudentService = async (userId: string, body: unknown) => {
@@ -53,6 +54,13 @@ export const registerStudentService = async (userId: string, body: unknown) => {
     throw new AppError(400, 'Lokasi apartemen/sendiri hanya tersedia untuk kelas Privat.');
   }
   if (!instructor) throw new AppError(404, 'Instruktur tidak ditemukan');
+
+  await validateFirstMeetSessionTime({
+    firstMeetDate: data.firstMeetDate,
+    firstMeetSession: data.firstMeetSession,
+    locationId: data.isCustomLocation ? null : data.locationId,
+    areaId: data.areaId ?? location?.areaId ?? null,
+  });
 
   await validateStudentCapacityAndClash({
     userId,
