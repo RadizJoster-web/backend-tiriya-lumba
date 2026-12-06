@@ -72,8 +72,15 @@ export const getRegistrationByIdService = async (
       }
     : null;
 
+  const lokasi = location?.name
+    ? location.name
+    : registration.isCustomLocation && registration.customLocationName
+      ? `Lokasi Privat: ${registration.customLocationName}`
+      : '-';
+
   return {
     ...registration,
+    lokasi,
     cvUrl: normalizeR2Url(registration.cvUrl),
     paymentProofUrl: normalizeR2Url(registration.paymentProofUrl),
     user: sanitizedUser,
