@@ -5,11 +5,11 @@ import { toggleCoachRegistration } from '../controllers/monitoringController/tog
 
 const router = Router();
 
-// Endpoint Monitoring Kapasitas Kolam & Alokasi Pelatih
+// Endpoint Monitoring Kapasitas Kolam & Alokasi Pelatih (Khusus ADMIN)
 router.get(
   '/pool-capacity',
   authMiddleware,
-  authorize('ADMIN', 'POOL_MANAGER'),
+  authorize('ADMIN'),
   getPoolCapacity,
 );
 
