@@ -85,7 +85,7 @@ export const getRegistrationsService = async (
     let locationLabel = '-';
     if (reg.type === 'NEW_STUDENT') {
       if (reg.isCustomLocation) {
-        locationLabel = `Apartemen: ${reg.customLocationName || 'Lokasi Mandiri'}`;
+        locationLabel = `Lokasi Privat: ${reg.customLocationName || 'Lokasi Mandiri'}`;
       } else if (reg.locationId) {
         locationLabel = locationMap.get(reg.locationId) ?? '-';
       }

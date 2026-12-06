@@ -83,7 +83,7 @@ export function buildStudentSnapshot(params: {
     rejectionReason: registration.rejectionReason ?? undefined,
     submittedAt: Date.now(),
     locationLabel: registration.isCustomLocation
-      ? `Apartemen: ${registration.customLocationName || 'Lokasi Mandiri'}`
+      ? `Lokasi Privat: ${registration.customLocationName || 'Lokasi Mandiri'}`
       : (location?.name ?? ''),
     packageType: packageData?.type ?? '',
     packagePrice: packageData?.price ?? 0,

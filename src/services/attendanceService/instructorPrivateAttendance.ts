@@ -93,7 +93,7 @@ export const submitInstructorPrivateAttendanceService = async (
 
   const studentProfile = reg.user.studentProfile;
   const studentName = studentProfile.fullName || reg.user.fullName;
-  const locationLabel = `Apartemen: ${reg.customLocationName || 'Lokasi Mandiri'}`;
+  const locationLabel = `Lokasi Privat: ${reg.customLocationName || 'Lokasi Mandiri'}`;
   const now = new Date();
   const startOfToday = new Date(`${wibNow.todayDateStr}T00:00:00.000+07:00`);
   const endOfToday = new Date(`${wibNow.todayDateStr}T23:59:59.999+07:00`);
