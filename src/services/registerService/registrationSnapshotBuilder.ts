@@ -63,6 +63,9 @@ export function buildStudentSnapshot(params: {
     tshirtSize: studentProfile?.tshirtSize ?? 'M',
     activeSessions: studentProfile?.activeSessions ?? 0,
     locationId: registration.locationId ?? '',
+    areaId: registration.areaId ?? '',
+    isCustomLocation: Boolean(registration.isCustomLocation),
+    customLocationName: registration.customLocationName ?? '',
     packageId: registration.packageId ?? '',
     firstMeetDate: registration.firstMeetDate
       ? new Date(registration.firstMeetDate).toISOString().split('T')[0]
@@ -79,7 +82,9 @@ export function buildStudentSnapshot(params: {
     status: registration.status,
     rejectionReason: registration.rejectionReason ?? undefined,
     submittedAt: Date.now(),
-    locationLabel: location?.name ?? '',
+    locationLabel: registration.isCustomLocation
+      ? `Apartemen: ${registration.customLocationName || 'Lokasi Mandiri'}`
+      : (location?.name ?? ''),
     packageType: packageData?.type ?? '',
     packagePrice: packageData?.price ?? 0,
     instructorName: instructor?.fullName ?? '',

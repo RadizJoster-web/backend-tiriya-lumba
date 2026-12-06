@@ -29,6 +29,10 @@ export const getSessionFilterSchema = z.object({
     .string()
     .uuid({ message: 'Format Location ID harus berupa UUID' })
     .optional(),
+  areaId: z
+    .string()
+    .uuid({ message: 'Format Area ID harus berupa UUID' })
+    .optional(),
   dayOfWeek: z.string().min(1).optional(),
 });
 

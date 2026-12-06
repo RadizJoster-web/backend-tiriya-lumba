@@ -83,8 +83,12 @@ export const getRegistrationsService = async (
     const instructorBirthDate = instructorProfile?.birthDate;
 
     let locationLabel = '-';
-    if (reg.type === 'NEW_STUDENT' && reg.locationId) {
-      locationLabel = locationMap.get(reg.locationId) ?? '-';
+    if (reg.type === 'NEW_STUDENT') {
+      if (reg.isCustomLocation) {
+        locationLabel = `Apartemen: ${reg.customLocationName || 'Lokasi Mandiri'}`;
+      } else if (reg.locationId) {
+        locationLabel = locationMap.get(reg.locationId) ?? '-';
+      }
     } else if (reg.type === 'NEW_INSTRUCTOR') {
       const poolNames = instructorProfile?.locations?.map((l) => l.name) ?? [];
       locationLabel =

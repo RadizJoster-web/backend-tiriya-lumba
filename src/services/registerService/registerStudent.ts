@@ -19,7 +19,9 @@ export const registerStudentService = async (userId: string, body: unknown) => {
         },
       },
     }),
-    prisma.location.findUnique({ where: { id: data.locationId } }),
+    data.locationId && !data.isCustomLocation
+      ? prisma.location.findUnique({ where: { id: data.locationId } })
+      : Promise.resolve(null),
     prisma.package.findUnique({ where: { id: data.packageId } }),
     prisma.user.findFirst({
       where: { id: data.instructorId, role: 'INSTRUCTOR' },
@@ -45,15 +47,20 @@ export const registerStudentService = async (userId: string, body: unknown) => {
     );
   }
 
-  if (!location) throw new AppError(404, 'Lokasi tidak ditemukan');
+  if (!data.isCustomLocation && !location) throw new AppError(404, 'Lokasi tidak ditemukan');
   if (!packageData) throw new AppError(404, 'Paket tidak ditemukan');
+  if (data.isCustomLocation && !packageData.type.toUpperCase().includes('PRIVAT')) {
+    throw new AppError(400, 'Lokasi apartemen/sendiri hanya tersedia untuk kelas Privat.');
+  }
   if (!instructor) throw new AppError(404, 'Instruktur tidak ditemukan');
 
   await validateStudentCapacityAndClash({
     userId,
     instructorId: data.instructorId,
     instructorName: instructor.fullName,
-    locationId: data.locationId,
+    locationId: data.isCustomLocation ? null : data.locationId,
+    areaId: data.areaId ?? location?.areaId ?? null,
+    isCustomLocation: data.isCustomLocation,
     firstMeetDate: data.firstMeetDate,
     firstMeetSession: data.firstMeetSession,
     packageType: packageData.type,
@@ -93,44 +100,33 @@ export const registerStudentService = async (userId: string, body: unknown) => {
       },
     });
 
+    const regData = {
+      status: 'PENDING' as const,
+      rejectionReason: null,
+      packageId: data.packageId,
+      locationId: data.isCustomLocation ? null : data.locationId,
+      areaId: data.areaId ?? location?.areaId ?? null,
+      isCustomLocation: Boolean(data.isCustomLocation),
+      customLocationName: data.isCustomLocation ? data.customLocationName : null,
+      instructorId: data.instructorId,
+      firstMeetDate: new Date(data.firstMeetDate),
+      firstMeetSession: data.firstMeetSession,
+      paymentMethod: data.paymentMethod,
+      paymentProofUrl: data.paymentProofUrl,
+    };
+
     let registration;
     if (latestStudentReg) {
       registration = await tx.registration.update({
         where: { id: latestStudentReg.id },
-        data: {
-          status: 'PENDING',
-          rejectionReason: null,
-          packageId: data.packageId,
-          locationId: data.locationId,
-          instructorId: data.instructorId,
-          firstMeetDate: new Date(data.firstMeetDate),
-          firstMeetSession: data.firstMeetSession,
-          paymentMethod: data.paymentMethod,
-          paymentProofUrl: data.paymentProofUrl,
-        },
+        data: regData,
       });
-
       await tx.registration.deleteMany({
-        where: {
-          userId,
-          type: 'NEW_STUDENT',
-          id: { not: registration.id },
-        },
+        where: { userId, type: 'NEW_STUDENT', id: { not: registration.id } },
       });
     } else {
       registration = await tx.registration.create({
-        data: {
-          userId,
-          type: 'NEW_STUDENT',
-          status: 'PENDING',
-          packageId: data.packageId,
-          locationId: data.locationId,
-          instructorId: data.instructorId,
-          firstMeetDate: new Date(data.firstMeetDate),
-          firstMeetSession: data.firstMeetSession,
-          paymentMethod: data.paymentMethod,
-          paymentProofUrl: data.paymentProofUrl,
-        },
+        data: { userId, type: 'NEW_STUDENT', ...regData },
       });
     }
 
