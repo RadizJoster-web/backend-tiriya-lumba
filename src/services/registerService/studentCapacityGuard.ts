@@ -10,7 +10,8 @@ export const DAYS_ID = [
   'Jumat',
   'Sabtu',
 ];
-export const MAX_REGULAR_CAPACITY = 5;
+export const MAX_REGULAR_CAPACITY = 7;
+export const MAX_ATLIT_CAPACITY = 20;
 
 export interface CapacityGuardParams {
   userId: string;
@@ -110,10 +111,14 @@ export async function validateStudentCapacityAndClash(
       );
     }
 
-    if (sameDayBookings.length >= MAX_REGULAR_CAPACITY) {
+    const normPkg = params.packageType.trim().toUpperCase();
+    const isAtlit = normPkg.includes('ATLIT') || normPkg.includes('PRESTASI');
+    const maxCap = isAtlit ? MAX_ATLIT_CAPACITY : MAX_REGULAR_CAPACITY;
+
+    if (sameDayBookings.length >= maxCap) {
       throw new AppError(
         400,
-        `Kapasitas kelas reguler pelatih ${params.instructorName} pada hari ${dayOfWeek} (${params.firstMeetSession}) sudah penuh (${sameDayBookings.length}/${MAX_REGULAR_CAPACITY} murid). Silakan pilih sesi atau pelatih lain.`,
+        `Kapasitas kelas ${isAtlit ? 'atlit/prestasi' : 'reguler'} pelatih ${params.instructorName} pada hari ${dayOfWeek} (${params.firstMeetSession}) sudah penuh (${sameDayBookings.length}/${maxCap} murid). Silakan pilih sesi atau pelatih lain.`,
       );
     }
   }

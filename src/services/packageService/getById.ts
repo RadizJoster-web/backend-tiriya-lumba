@@ -16,6 +16,7 @@ export const getPackageByIdService = async (params: unknown) => {
           price: true,
           registrationFee: true,
           sessionCount: true,
+          description: true,
         },
       },
     },

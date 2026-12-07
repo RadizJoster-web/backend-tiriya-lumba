@@ -9,6 +9,7 @@ export const getPackagesService = async () => {
       type: true,
       ageCategory: true,
       sessionCount: true,
+      description: true,
       locationId: true,
       location: {
         select: {
@@ -17,6 +18,7 @@ export const getPackagesService = async () => {
           category: true,
           mapUrl: true,
           imageUrl: true,
+          ticketInfo: true,
           area: {
             select: {
               id: true,

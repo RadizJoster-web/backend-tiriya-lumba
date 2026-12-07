@@ -15,6 +15,7 @@ export const getPublicLocationsService = async (query: unknown) => {
         name: true,
         mapUrl: true,
         imageUrl: true,
+        ticketInfo: true,
         isCoachRegistrationOpen: true,
         area: {
           select: {
@@ -43,6 +44,7 @@ export const getPublicLocationsService = async (query: unknown) => {
     areaName: loc.area?.name || null,
     mapUrl: loc.mapUrl,
     imageUrl: loc.imageUrl || null,
+    ticketInfo: loc.ticketInfo || null,
     isCoachRegistrationOpen: loc.isCoachRegistrationOpen,
     regularPrice: loc.packages[0]?.price ?? null,
   }));

@@ -52,7 +52,7 @@ export const registerStudentSchema = z.object({
         sessionName: z.string().min(1, { message: 'Sesi pertemuan wajib diisi' }).max(50),
       }),
     )
-    .max(10)
+    .max(16)
     .optional()
     .nullable(),
   instructorId: z.string({ message: 'Instruktur wajib diisi' }).uuid(),

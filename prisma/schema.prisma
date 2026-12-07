@@ -78,6 +78,7 @@ model Location {
   category                String    @db.VarChar(50) // Kerjasama Tangerang, Non-Kerjasama, dll.
   mapUrl                  String?   @db.Text
   imageUrl                String?   @db.VarChar(255)
+  ticketInfo              String?   @db.Text // Info tiket masuk & fasilitas kolam
   isCoachRegistrationOpen Boolean   @default(true) // Status pendaftaran pelatih baru: BUKA (true) / TUTUP (false)
   areaId                  String?   @db.VarChar(36) // Menyimpan UUID dari tabel Area
   area                    Area?     @relation(fields: [areaId], references: [id])
@@ -100,7 +101,8 @@ model Package {
   ageCategory     String   @default("ALL") @db.VarChar(20) // ALL, ANAK (<15), DEWASA (>=15)
   price           Float
   registrationFee Float    @default(100000) // Biaya pendaftaran murid baru (0 untuk daftar ulang)
-  sessionCount    Int      @default(4) // Jumlah pertemuan per paket (1 - 10)
+  sessionCount    Int      @default(4) // Jumlah pertemuan per paket (1 - 16)
+  description     String?  @db.Text // Benefit / syarat paket (misal: include kaos, min. 3 siswa)
   location        Location @relation(fields: [locationId], references: [id])
 
   @@index([locationId, type])

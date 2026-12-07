@@ -1,4 +1,4 @@
-export const MAX_REGULAR_CAPACITY = 5;
+export const MAX_REGULAR_CAPACITY = 7;
 export const DAYS_ID = [
   'Minggu',
   'Senin',

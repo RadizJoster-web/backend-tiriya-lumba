@@ -14,9 +14,10 @@ export const createPackageSchema = z.object({
     .number()
     .int({ message: 'Jumlah sesi harus berupa bilangan bulat' })
     .min(1, { message: 'Minimal 1 pertemuan' })
-    .max(10, { message: 'Maksimal 10 pertemuan' })
+    .max(16, { message: 'Maksimal 16 pertemuan' })
     .default(4)
     .optional(),
+  description: z.string().trim().max(500).optional().nullable(),
 });
 
 export const packageIdParamSchema = z.object({
