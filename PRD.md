@@ -1,7 +1,7 @@
 # Backend Server PRD — PT Tirya Lumba REST API
 ## Dokumen Kebutuhan Produk & Arsitektur Teknis Server
 
-> **Status:** Resmi — Versi 2.3  
+> **Status:** Resmi — Versi 2.2  
 > **Lingkungan:** Node.js, Express.js, TypeScript, Prisma ORM, TiDB Cloud (MySQL), Cloudflare R2  
 > **Port Standar:** 5000 (Base URL: `/api`)
 
@@ -67,4 +67,3 @@ Backend bertindak sebagai penyedia layanan terpusat untuk Landing Page (`client/
 - **Rate Limiting:** `globalRateLimit` (`500` req/15 menit di production, `2000` di dev) mengecualikan `/files/*` dan `OPTIONS`.
 - **Revalidasi Cache Instan:** Seluruh service mutasi (`area`, `location`, `package`, `session`, `monitoring`, `approveRegistration`) me-`await` webhook `revalidateCdn` dengan batas timeout aman.
 - **Absensi Berbasis Kelas (`GET /api/absensi/today` & `POST /api/absensi`):** Mengelompokkan kelas aktif (pelatih + $\ge 1$ murid), mengurutkan berdasarkan hari terdekat (`Asia/Jakarta` WIB), serta memvalidasi hari & jam `SessionTime` saat submit presensi.
-- **Privat Apartemen & Absensi Pelatih:** Mendukung `isCustomLocation`, `customLocationName`, `areaId` pada `Registration`, pencarian pelatih tersedia per `areaId` (`GET /api/instructor/available`), upload bukti foto apartemen ke R2 folder `attendances/` (`POST /api/upload-file/attendance/proof`), serta endpoint `GET /api/attendances/instructor-private` & `POST /api/attendances/instructor-submit`.

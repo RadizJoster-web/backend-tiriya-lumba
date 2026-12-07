@@ -149,14 +149,11 @@ model Registration {
   rejectionReason String?            @db.VarChar(255)
 
   // Data Pendaftaran Murid (Booking)
-  packageId          String?           @db.VarChar(36)
-  locationId         String?           @db.VarChar(36)
-  areaId             String?           @db.VarChar(36)
-  isCustomLocation   Boolean           @default(false)
-  customLocationName String?           @db.VarChar(255)
-  instructorId       String?           @db.VarChar(36)
-  firstMeetDate      DateTime?
-  firstMeetSession   String?           @db.VarChar(50)
+  packageId        String?           @db.VarChar(36)
+  locationId       String?           @db.VarChar(36)
+  instructorId     String?           @db.VarChar(36)
+  firstMeetDate    DateTime?
+  firstMeetSession String?           @db.VarChar(50)
 
   // Data Pembayaran & File
   paymentMethod   PaymentMethod?
@@ -196,7 +193,6 @@ model Attendance {
   locationName     String          @db.VarChar(100)
   date             DateTime        @default(now())
   status           String          @db.VarChar(30) // "Hadir" / "Tidak Hadir"
-  proofImageUrl    String?         @db.VarChar(255)
   studentProfile   StudentProfile? @relation(fields: [studentProfileId], references: [id])
 
   @@index([date])

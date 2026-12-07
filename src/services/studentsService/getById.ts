@@ -1,6 +1,6 @@
 import { prisma } from '../../config/prisma';
 import { AppError } from '../../utils/appError';
-import { calculateAge, calculateValidityDate, resolveRegistrationLocation } from './studentHelper';
+import { calculateAge, calculateValidityDate } from './studentHelper';
 import { CurrentUserPayload } from './get';
 
 export const getStudentByIdService = async (
@@ -66,8 +66,6 @@ export const getStudentByIdService = async (
             firstMeetDate: true,
             firstMeetSession: true,
             locationId: true,
-            isCustomLocation: true,
-            customLocationName: true,
             packageId: true,
             createdAt: true,
           },
@@ -91,7 +89,9 @@ export const getStudentByIdService = async (
   const locationMap = new Map(locations.map((l) => [l.id, l.name]));
   const packageMap = new Map(packages.map((p) => [p.id, p.type]));
 
-  const locationName = resolveRegistrationLocation(latestReg, locationMap);
+  const locationName = latestReg?.locationId
+    ? locationMap.get(latestReg.locationId) ?? '-'
+    : '-';
 
   const packageName = latestReg?.packageId
     ? packageMap.get(latestReg.packageId) ?? 'Reguler'
@@ -123,7 +123,7 @@ export const getStudentByIdService = async (
       status: r.status,
       firstMeetDate: r.firstMeetDate,
       firstMeetSession: r.firstMeetSession,
-      locationName: resolveRegistrationLocation(r, locationMap),
+      locationName: r.locationId ? locationMap.get(r.locationId) ?? '-' : '-',
       packageName: r.packageId ? packageMap.get(r.packageId) ?? '-' : '-',
       createdAt: r.createdAt,
     })),

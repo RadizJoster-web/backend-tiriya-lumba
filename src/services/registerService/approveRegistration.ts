@@ -37,12 +37,9 @@ export const approveRegistrationService = async (
   }
 
   if (registration.type === 'NEW_STUDENT') {
-    const hasLocation = registration.isCustomLocation
-      ? Boolean(registration.areaId && registration.customLocationName)
-      : Boolean(registration.locationId);
     if (
       !registration.instructorId ||
-      !hasLocation ||
+      !registration.locationId ||
       !registration.firstMeetDate ||
       !registration.firstMeetSession ||
       !registration.packageId
@@ -68,8 +65,6 @@ export const approveRegistrationService = async (
       instructorId: registration.instructorId,
       instructorName: instructor.fullName,
       locationId: registration.locationId,
-      areaId: registration.areaId,
-      isCustomLocation: registration.isCustomLocation,
       firstMeetDate: registration.firstMeetDate.toISOString().slice(0, 10),
       firstMeetSession: registration.firstMeetSession,
       packageType: pkg.type,

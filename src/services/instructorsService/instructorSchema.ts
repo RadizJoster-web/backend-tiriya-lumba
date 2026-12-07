@@ -12,24 +12,14 @@ export const getInstructorsPaginationSchema = z.object({
     .default(10),
 });
 
-export const getAvailableInstructorsQuerySchema = z
-  .object({
-    locationId: z
-      .string()
-      .uuid({ message: 'Format Location ID harus UUID' })
-      .optional(),
-    areaId: z
-      .string()
-      .uuid({ message: 'Format Area ID harus UUID' })
-      .optional(),
-    isCustomLocation: z.coerce.boolean().optional(),
-    dayOfWeek: z.string({ message: 'Hari wajib diisi' }),
-    sessionName: z.string({ message: 'Nama sesi wajib diisi' }),
-    packageType: z.string().optional(),
-  })
-  .refine((d) => Boolean(d.locationId) || Boolean(d.isCustomLocation && d.areaId), {
-    message: 'Location ID atau Area ID (untuk lokasi apartemen) wajib diisi',
-  });
+export const getAvailableInstructorsQuerySchema = z.object({
+  locationId: z
+    .string({ message: 'Location ID wajib diisi' })
+    .uuid({ message: 'Format Location ID harus UUID' }),
+  dayOfWeek: z.string({ message: 'Hari wajib diisi' }),
+  sessionName: z.string({ message: 'Nama sesi wajib diisi' }),
+  packageType: z.string().optional(),
+});
 
 export const rescheduleInputSchema = z.object({
   schedules: z

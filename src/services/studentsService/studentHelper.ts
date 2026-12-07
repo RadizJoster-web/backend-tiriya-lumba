@@ -18,19 +18,3 @@ export function calculateValidityDate(firstMeetDate?: Date | null, createdAt?: D
   }
   return '-';
 }
-
-export function resolveRegistrationLocation(
-  reg: {
-    locationId?: string | null;
-    isCustomLocation?: boolean | null;
-    customLocationName?: string | null;
-  } | null | undefined,
-  locationMap: Map<string, string>,
-): string {
-  if (!reg) return '-';
-  if (reg.locationId) return locationMap.get(reg.locationId) ?? '-';
-  if (reg.isCustomLocation && reg.customLocationName) {
-    return `Lokasi Privat: ${reg.customLocationName}`;
-  }
-  return '-';
-}

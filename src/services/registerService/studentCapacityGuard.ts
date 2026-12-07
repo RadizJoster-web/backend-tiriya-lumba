@@ -16,9 +16,7 @@ export interface CapacityGuardParams {
   userId: string;
   instructorId: string;
   instructorName: string;
-  locationId?: string | null;
-  areaId?: string | null;
-  isCustomLocation?: boolean;
+  locationId: string;
   firstMeetDate: string;
   firstMeetSession: string;
   packageType: string;
@@ -30,20 +28,11 @@ export async function validateStudentCapacityAndClash(
   const meetDate = new Date(params.firstMeetDate);
   const dayOfWeek = DAYS_ID[meetDate.getDay()] || 'Senin';
 
-  let targetLocIds: string[] = params.locationId ? [params.locationId] : [];
-  if (params.isCustomLocation && params.areaId) {
-    const areaLocs = await prisma.location.findMany({
-      where: { areaId: params.areaId },
-      select: { id: true },
-    });
-    targetLocIds = areaLocs.map((l) => l.id);
-  }
-
   // 1. Verifikasi deklarasi jadwal pelatih
   const declaredSchedule = await prisma.schedule.findFirst({
     where: {
       instructorId: params.instructorId,
-      locationId: { in: targetLocIds },
+      locationId: params.locationId,
       dayOfWeek,
       sessionName: params.firstMeetSession,
     },
@@ -52,7 +41,7 @@ export async function validateStudentCapacityAndClash(
   if (!declaredSchedule) {
     throw new AppError(
       400,
-      `Pelatih ${params.instructorName} tidak memiliki jadwal mengajar pada hari ${dayOfWeek} (${params.firstMeetSession}) di ${params.isCustomLocation ? 'area' : 'lokasi'} yang dipilih.`,
+      `Pelatih ${params.instructorName} tidak memiliki jadwal mengajar pada hari ${dayOfWeek} (${params.firstMeetSession}) di lokasi yang dipilih.`,
     );
   }
 
@@ -71,9 +60,7 @@ export async function validateStudentCapacityAndClash(
   const existingBookings = await prisma.registration.findMany({
     where: {
       instructorId: params.instructorId,
-      ...(params.isCustomLocation || !params.locationId
-        ? {}
-        : { locationId: params.locationId }),
+      locationId: params.locationId,
       firstMeetSession: params.firstMeetSession,
       status: { in: ['PENDING', 'APPROVED'] },
       type: 'NEW_STUDENT',

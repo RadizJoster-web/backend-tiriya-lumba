@@ -44,6 +44,5 @@ export const getAttendanceHistoryService = async (
     peran: a.role as 'Murid' | 'Pelatih',
     lokasi: a.locationName,
     st: a.status as 'Hadir' | 'Tidak Hadir',
-    proofImageUrl: a.proofImageUrl ?? null,
   }));
 };

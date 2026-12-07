@@ -30,8 +30,7 @@ function parseStartMinutes(timeStr?: string | null): number | null {
 export async function validateFirstMeetSessionTime(params: {
   firstMeetDate: string;
   firstMeetSession: string;
-  locationId?: string | null;
-  areaId?: string | null;
+  locationId: string;
 }) {
   const targetDateStr = params.firstMeetDate.slice(0, 10);
   const wib = getWibNow();
@@ -44,21 +43,10 @@ export async function validateFirstMeetSessionTime(params: {
   const meetDate = new Date(`${targetDateStr}T00:00:00+07:00`);
   const dayOfWeek = DAYS_ID[meetDate.getDay()] || 'Senin';
 
-  let locIds: string[] = params.locationId ? [params.locationId] : [];
-  if (!params.locationId && params.areaId) {
-    const locs = await prisma.location.findMany({
-      where: { areaId: params.areaId },
-      select: { id: true },
-    });
-    locIds = locs.map((l) => l.id);
-  }
-
   const sessionRecord =
-    (locIds.length > 0
-      ? await prisma.sessionTime.findFirst({
-          where: { dayOfWeek, sessionName: params.firstMeetSession, locationId: { in: locIds } },
-        })
-      : null) ??
+    (await prisma.sessionTime.findFirst({
+      where: { dayOfWeek, sessionName: params.firstMeetSession, locationId: params.locationId },
+    })) ??
     (await prisma.sessionTime.findFirst({
       where: { dayOfWeek, sessionName: params.firstMeetSession, locationId: null },
     }));

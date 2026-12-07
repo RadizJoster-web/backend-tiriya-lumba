@@ -1,5 +1,5 @@
 import { prisma } from '../../config/prisma';
-import { calculateAge, calculateValidityDate, resolveRegistrationLocation } from './studentHelper';
+import { calculateAge, calculateValidityDate } from './studentHelper';
 import { AppError } from '../../utils/appError';
 
 export interface CurrentUserPayload {
@@ -49,8 +49,6 @@ export const getStudentsService = async (currentUser?: CurrentUserPayload) => {
           take: 1,
           select: {
             locationId: true,
-            isCustomLocation: true,
-            customLocationName: true,
             packageId: true,
             firstMeetDate: true,
             createdAt: true,
@@ -70,7 +68,9 @@ export const getStudentsService = async (currentUser?: CurrentUserPayload) => {
     const profile = user.studentProfile;
     const latestReg = user.registrations?.[0];
 
-    const locationName = resolveRegistrationLocation(latestReg, locationMap);
+    const locationName = latestReg?.locationId
+      ? locationMap.get(latestReg.locationId) ?? '-'
+      : '-';
 
     const packageName = latestReg?.packageId
       ? packageMap.get(latestReg.packageId) ?? 'Reguler'

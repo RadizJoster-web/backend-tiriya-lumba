@@ -7,7 +7,6 @@ import { uploadStudentPayment } from '../controllers/uploadController/uploadStud
 import { uploadInstructorCv } from '../controllers/uploadController/uploadInstructorCv';
 import { uploadInstructorProfile } from '../controllers/uploadController/uploadInstructorProfile';
 import { uploadLocationImage } from '../controllers/uploadController/uploadLocationImage';
-import { uploadAttendanceProof } from '../controllers/uploadController/uploadAttendanceProof';
 
 const router = Router();
 
@@ -60,17 +59,6 @@ router.post(
   ]),
   validateMagicBytesMiddleware,
   uploadLocationImage,
-);
-
-router.post(
-  '/attendance/proof',
-  authorize('INSTRUCTOR', 'ADMIN', 'POOL_MANAGER'),
-  upload.fields([
-    { name: 'proof', maxCount: 1 },
-    { name: 'image', maxCount: 1 },
-  ]),
-  validateMagicBytesMiddleware,
-  uploadAttendanceProof,
 );
 
 export default router;

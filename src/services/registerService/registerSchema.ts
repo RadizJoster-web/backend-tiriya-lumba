@@ -39,10 +39,7 @@ export const registerStudentSchema = z.object({
     .max(150),
   tshirtSize: z.string({ message: 'Ukuran baju wajib diisi' }).max(10),
 
-  locationId: z.string().uuid().optional().nullable(),
-  areaId: z.string().uuid().optional().nullable(),
-  isCustomLocation: z.boolean().optional().default(false),
-  customLocationName: z.string().trim().max(255).optional().nullable(),
+  locationId: z.string({ message: 'Lokasi wajib diisi' }).uuid(),
   packageId: z.string({ message: 'Paket wajib diisi' }).uuid(),
   firstMeetDate: z.string({
     message: 'Tanggal mulai kelas wajib diisi',
@@ -54,16 +51,7 @@ export const registerStudentSchema = z.object({
     message: 'Metode pembayaran wajib diisi',
   }),
   paymentProofUrl: z.string({ message: 'Bukti pembayaran wajib diisi' }).max(500),
-}).refine(
-  (d) =>
-    d.isCustomLocation
-      ? Boolean(d.areaId && d.customLocationName && d.customLocationName.trim().length >= 5)
-      : Boolean(d.locationId),
-  {
-    message:
-      'Lokasi kolam atau nama lengkap apartemen (minimal 5 karakter) beserta area wajib diisi.',
-  },
-);
+});
 
 export const registerInstructorSchema = z.object({
   fullName: z

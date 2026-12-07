@@ -6,37 +6,23 @@ import {
 import { getAvailableInstructorsQuerySchema } from './instructorSchema';
 
 export const getAvailableInstructorsService = async (query: unknown) => {
-  const {
-    locationId,
-    areaId,
-    isCustomLocation,
-    dayOfWeek,
-    sessionName,
-    packageType,
-  } = getAvailableInstructorsQuerySchema.parse(query);
+  const { locationId, dayOfWeek, sessionName, packageType } =
+    getAvailableInstructorsQuerySchema.parse(query);
 
-  let targetLocIds: string[] = locationId ? [locationId] : [];
-  if (isCustomLocation && areaId) {
-    const areaLocs = await prisma.location.findMany({
-      where: { areaId },
-      select: { id: true },
-    });
-    targetLocIds = areaLocs.map((l) => l.id);
-  }
-
-  if (targetLocIds.length === 0) return [];
-
+  // Paralelkan pengambilan instruktur dan daftar paket
   const [instructors, packages] = await Promise.all([
     prisma.user.findMany({
       where: {
         role: 'INSTRUCTOR',
         isActive: true,
         instructorProfile: {
-          locations: { some: { id: { in: targetLocIds } } },
+          locations: {
+            some: { id: locationId },
+          },
         },
         schedules: {
           some: {
-            locationId: { in: targetLocIds },
+            locationId,
             dayOfWeek,
             sessionName,
           },
@@ -47,14 +33,22 @@ export const getAvailableInstructorsService = async (query: unknown) => {
         fullName: true,
         profilePictureUrl: true,
         instructorProfile: {
-          select: { experience: true, license: true, shortBio: true },
+          select: {
+            experience: true,
+            license: true,
+            shortBio: true,
+          },
         },
       },
     }),
-    prisma.package.findMany({ select: { id: true, type: true } }),
+    prisma.package.findMany({
+      select: { id: true, type: true },
+    }),
   ]);
 
-  if (instructors.length === 0) return [];
+  if (instructors.length === 0) {
+    return [];
+  }
 
   const packageTypeMap = new Map(
     packages.map((p) => [p.id, p.type.trim().toUpperCase()]),
@@ -62,7 +56,7 @@ export const getAvailableInstructorsService = async (query: unknown) => {
 
   const activeStudentBookings = await prisma.registration.findMany({
     where: {
-      ...(isCustomLocation ? {} : { locationId }),
+      locationId,
       firstMeetSession: sessionName,
       status: { in: ['PENDING', 'APPROVED'] },
       type: 'NEW_STUDENT',
@@ -74,7 +68,11 @@ export const getAvailableInstructorsService = async (query: unknown) => {
       packageId: true,
       status: true,
       user: {
-        select: { studentProfile: { select: { activeSessions: true } } },
+        select: {
+          studentProfile: {
+            select: { activeSessions: true },
+          },
+        },
       },
     },
   });
@@ -86,8 +84,7 @@ export const getAvailableInstructorsService = async (query: unknown) => {
   );
 
   const normalizedRequestedPkg = (packageType || '').trim().toUpperCase();
-  const isRequestingPrivat =
-    Boolean(isCustomLocation) || normalizedRequestedPkg.includes('PRIVAT');
+  const isRequestingPrivat = normalizedRequestedPkg.includes('PRIVAT');
 
   return instructors
     .filter((instructor) => {
@@ -96,19 +93,41 @@ export const getAvailableInstructorsService = async (query: unknown) => {
         regularCount: 0,
         totalCount: 0,
       };
-      if (isRequestingPrivat) return slot.totalCount === 0;
-      return !slot.hasPrivat && slot.regularCount < MAX_REGULAR_CAPACITY;
+
+      if (isRequestingPrivat) {
+        return slot.totalCount === 0;
+      }
+
+      if (slot.hasPrivat) {
+        return false;
+      }
+
+      return slot.regularCount < MAX_REGULAR_CAPACITY;
     })
-    .map((inst) => ({
-      instructorId: inst.id,
-      fullName: inst.fullName,
-      profilePictureUrl: inst.profilePictureUrl,
-      experience: inst.instructorProfile?.experience || null,
-      license: inst.instructorProfile?.license || null,
-      shortBio: inst.instructorProfile?.shortBio || null,
-      remainingQuota: isRequestingPrivat
-        ? 1
-        : MAX_REGULAR_CAPACITY -
-          (slotInfoByInstructor.get(inst.id)?.regularCount || 0),
-    }));
+    .map((instructor) => {
+      const slot = slotInfoByInstructor.get(instructor.id) || {
+        hasPrivat: false,
+        regularCount: 0,
+        totalCount: 0,
+      };
+
+      const currentSlots = slot.hasPrivat ? 1 : slot.regularCount;
+      const remainingSlots = slot.hasPrivat
+        ? 0
+        : Math.max(0, MAX_REGULAR_CAPACITY - slot.regularCount);
+
+      return {
+        id: instructor.id,
+        instructorId: instructor.id,
+        fullName: instructor.fullName,
+        profilePictureUrl: instructor.profilePictureUrl,
+        experience: instructor.instructorProfile?.experience || '-',
+        license: instructor.instructorProfile?.license || '-',
+        shortBio: instructor.instructorProfile?.shortBio || '',
+        currentSlots,
+        remainingSlots,
+        currentStudentCount: currentSlots,
+        maxCapacity: MAX_REGULAR_CAPACITY,
+      };
+    });
 };
