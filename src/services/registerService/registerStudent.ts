@@ -17,7 +17,7 @@ export const registerStudentService = async (userId: string, body: unknown) => {
         studentProfile: true,
         registrations: {
           where: { type: 'NEW_STUDENT' },
-          orderBy: { id: 'desc' },
+          orderBy: { createdAt: 'desc' },
           take: 1,
         },
       },
@@ -129,15 +129,10 @@ export const registerStudentService = async (userId: string, body: unknown) => {
       paymentProofUrl: data.paymentProofUrl,
     };
 
-    const registration = latestStudentReg
-      ? await tx.registration.update({ where: { id: latestStudentReg.id }, data: regData })
-      : await tx.registration.create({ data: { userId, type: 'NEW_STUDENT', ...regData } });
-
-    if (latestStudentReg) {
-      await tx.registration.deleteMany({
-        where: { userId, type: 'NEW_STUDENT', id: { not: registration.id } },
-      });
-    }
+    // Selalu buat record pendaftaran baru agar riwayat pendaftaran yang ditolak/sebelumnya tidak hilang
+    const registration = await tx.registration.create({
+      data: { userId, type: 'NEW_STUDENT', ...regData },
+    });
 
     return { user: updatedUser, studentProfile, registration };
   });

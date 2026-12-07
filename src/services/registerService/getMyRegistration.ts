@@ -12,7 +12,7 @@ export const getMyRegistrationService = async (userId: string) => {
   const [registration, allSessionTimes] = await Promise.all([
     prisma.registration.findFirst({
       where: { userId },
-      orderBy: { id: 'desc' },
+      orderBy: { createdAt: 'desc' },
       include: {
         user: {
           include: {

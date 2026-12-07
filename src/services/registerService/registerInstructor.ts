@@ -15,7 +15,7 @@ export const registerInstructorService = async (
       instructorProfile: true,
       registrations: {
         where: { type: 'NEW_INSTRUCTOR' },
-        orderBy: { id: 'desc' },
+        orderBy: { createdAt: 'desc' },
         take: 1,
       },
     },
@@ -106,26 +106,15 @@ export const registerInstructorService = async (
       })),
     });
 
-    let registration;
-    if (latestInstructorReg && latestInstructorReg.status === 'REJECTED') {
-      registration = await tx.registration.update({
-        where: { id: latestInstructorReg.id },
-        data: {
-          status: 'PENDING',
-          rejectionReason: null,
-          cvUrl: data.cvUrl,
-        },
-      });
-    } else {
-      registration = await tx.registration.create({
-        data: {
-          userId,
-          type: 'NEW_INSTRUCTOR',
-          status: 'PENDING',
-          cvUrl: data.cvUrl,
-        },
-      });
-    }
+    // Selalu buat record pendaftaran baru agar riwayat pendaftaran yang ditolak tidak hilang
+    const registration = await tx.registration.create({
+      data: {
+        userId,
+        type: 'NEW_INSTRUCTOR',
+        status: 'PENDING',
+        cvUrl: data.cvUrl,
+      },
+    });
 
     return { user: updatedUser, instructorProfile, registration };
   });
