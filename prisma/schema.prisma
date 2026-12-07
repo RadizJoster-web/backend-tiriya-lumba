@@ -94,12 +94,14 @@ model Location {
 }
 
 model Package {
-  id           String   @id @default(uuid()) @db.VarChar(36)
-  locationId   String   @db.VarChar(36)
-  type         String   @db.VarChar(50) // Reguler, Privat, Prestasi, Ekskul
-  price        Float
-  sessionCount Int      @default(4) // Jumlah pertemuan per paket (1 - 10)
-  location     Location @relation(fields: [locationId], references: [id])
+  id              String   @id @default(uuid()) @db.VarChar(36)
+  locationId      String   @db.VarChar(36)
+  type            String   @db.VarChar(50) // Reguler, Privat, Atlit, Prestasi, Ekskul
+  ageCategory     String   @default("ALL") @db.VarChar(20) // ALL, ANAK (<15), DEWASA (>=15)
+  price           Float
+  registrationFee Float    @default(100000) // Biaya pendaftaran murid baru (0 untuk daftar ulang)
+  sessionCount    Int      @default(4) // Jumlah pertemuan per paket (1 - 10)
+  location        Location @relation(fields: [locationId], references: [id])
 
   @@index([locationId, type])
 }
@@ -149,11 +151,12 @@ model Registration {
   rejectionReason String?            @db.VarChar(255)
 
   // Data Pendaftaran Murid (Booking)
-  packageId        String?           @db.VarChar(36)
-  locationId       String?           @db.VarChar(36)
-  instructorId     String?           @db.VarChar(36)
-  firstMeetDate    DateTime?
-  firstMeetSession String?           @db.VarChar(50)
+  packageId         String?           @db.VarChar(36)
+  locationId        String?           @db.VarChar(36)
+  instructorId      String?           @db.VarChar(36)
+  firstMeetDate     DateTime?
+  firstMeetSession  String?           @db.VarChar(50)
+  flexibleSchedules Json?             // Khusus Kelas Atlit: [{ date: "YYYY-MM-DD", sessionName: "Sesi 1" }]
 
   // Data Pembayaran & File
   paymentMethod   PaymentMethod?

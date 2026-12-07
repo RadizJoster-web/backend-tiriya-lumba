@@ -3,7 +3,13 @@ import { z } from 'zod';
 export const createPackageSchema = z.object({
   locationId: z.string().min(1, { message: 'Kolam tidak boleh kosong' }),
   type: z.string().min(1, { message: 'Type tidak boleh kosong' }),
+  ageCategory: z.enum(['ALL', 'ANAK', 'DEWASA']).default('ALL').optional(),
   price: z.number().min(1, { message: 'Harga tidak boleh kosong' }),
+  registrationFee: z
+    .number()
+    .min(0, { message: 'Biaya pendaftaran tidak boleh negatif' })
+    .default(100000)
+    .optional(),
   sessionCount: z
     .number()
     .int({ message: 'Jumlah sesi harus berupa bilangan bulat' })

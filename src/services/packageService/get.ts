@@ -5,7 +5,9 @@ export const getPackagesService = async () => {
     select: {
       id: true,
       price: true,
+      registrationFee: true,
       type: true,
+      ageCategory: true,
       sessionCount: true,
       locationId: true,
       location: {

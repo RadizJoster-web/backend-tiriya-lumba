@@ -1,8 +1,10 @@
+import { Prisma } from '@prisma/client';
 import { prisma } from '../../config/prisma';
 import { AppError } from '../../utils/appError';
 import { registerStudentSchema } from './registerSchema';
 import { validateStudentCapacityAndClash } from './studentCapacityGuard';
 import { validateFirstMeetSessionTime } from './sessionTimeGuard';
+import { validateAndNormalizeAtlitSchedules, validatePackageAgeCategory } from './atlitPackageGuard';
 import { runTransactionWithRetry } from '../../utils/prismaTransaction';
 
 export const registerStudentService = async (userId: string, body: unknown) => {
@@ -50,19 +52,33 @@ export const registerStudentService = async (userId: string, body: unknown) => {
   if (!packageData) throw new AppError(404, 'Paket tidak ditemukan');
   if (!instructor) throw new AppError(404, 'Instruktur tidak ditemukan');
 
-  await validateFirstMeetSessionTime({
-    firstMeetDate: data.firstMeetDate,
-    firstMeetSession: data.firstMeetSession,
+  validatePackageAgeCategory(data.birthDate, packageData.ageCategory);
+
+  const normalizedFlexible = await validateAndNormalizeAtlitSchedules({
+    packageType: packageData.type,
+    sessionCount: packageData.sessionCount,
     locationId: data.locationId,
+    flexibleSchedules: data.flexibleSchedules,
   });
+
+  const effectiveFirstDate = normalizedFlexible?.[0]?.date ?? data.firstMeetDate;
+  const effectiveFirstSession = normalizedFlexible?.[0]?.sessionName ?? data.firstMeetSession;
+
+  if (!normalizedFlexible) {
+    await validateFirstMeetSessionTime({
+      firstMeetDate: effectiveFirstDate,
+      firstMeetSession: effectiveFirstSession,
+      locationId: data.locationId,
+    });
+  }
 
   await validateStudentCapacityAndClash({
     userId,
     instructorId: data.instructorId,
     instructorName: instructor.fullName,
     locationId: data.locationId,
-    firstMeetDate: data.firstMeetDate,
-    firstMeetSession: data.firstMeetSession,
+    firstMeetDate: effectiveFirstDate,
+    firstMeetSession: effectiveFirstSession,
     packageType: packageData.type,
   });
 
@@ -100,44 +116,26 @@ export const registerStudentService = async (userId: string, body: unknown) => {
       },
     });
 
-    let registration;
-    if (latestStudentReg) {
-      registration = await tx.registration.update({
-        where: { id: latestStudentReg.id },
-        data: {
-          status: 'PENDING',
-          rejectionReason: null,
-          packageId: data.packageId,
-          locationId: data.locationId,
-          instructorId: data.instructorId,
-          firstMeetDate: new Date(data.firstMeetDate),
-          firstMeetSession: data.firstMeetSession,
-          paymentMethod: data.paymentMethod,
-          paymentProofUrl: data.paymentProofUrl,
-        },
-      });
+    const regData = {
+      status: 'PENDING' as const,
+      rejectionReason: null,
+      packageId: data.packageId,
+      locationId: data.locationId,
+      instructorId: data.instructorId,
+      firstMeetDate: new Date(effectiveFirstDate),
+      firstMeetSession: effectiveFirstSession,
+      flexibleSchedules: normalizedFlexible ? (normalizedFlexible as unknown as Prisma.InputJsonValue) : Prisma.JsonNull,
+      paymentMethod: data.paymentMethod,
+      paymentProofUrl: data.paymentProofUrl,
+    };
 
+    const registration = latestStudentReg
+      ? await tx.registration.update({ where: { id: latestStudentReg.id }, data: regData })
+      : await tx.registration.create({ data: { userId, type: 'NEW_STUDENT', ...regData } });
+
+    if (latestStudentReg) {
       await tx.registration.deleteMany({
-        where: {
-          userId,
-          type: 'NEW_STUDENT',
-          id: { not: registration.id },
-        },
-      });
-    } else {
-      registration = await tx.registration.create({
-        data: {
-          userId,
-          type: 'NEW_STUDENT',
-          status: 'PENDING',
-          packageId: data.packageId,
-          locationId: data.locationId,
-          instructorId: data.instructorId,
-          firstMeetDate: new Date(data.firstMeetDate),
-          firstMeetSession: data.firstMeetSession,
-          paymentMethod: data.paymentMethod,
-          paymentProofUrl: data.paymentProofUrl,
-        },
+        where: { userId, type: 'NEW_STUDENT', id: { not: registration.id } },
       });
     }
 

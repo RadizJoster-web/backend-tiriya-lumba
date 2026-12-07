@@ -12,7 +12,9 @@ export const getPackageByIdService = async (params: unknown) => {
         select: {
           id: true,
           type: true,
+          ageCategory: true,
           price: true,
+          registrationFee: true,
           sessionCount: true,
         },
       },

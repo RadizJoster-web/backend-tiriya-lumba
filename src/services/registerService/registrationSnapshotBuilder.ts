@@ -68,6 +68,9 @@ export function buildStudentSnapshot(params: {
       ? new Date(registration.firstMeetDate).toISOString().split('T')[0]
       : '',
     firstMeetSession: registration.firstMeetSession ?? '',
+    flexibleSchedules: Array.isArray(registration.flexibleSchedules)
+      ? registration.flexibleSchedules
+      : undefined,
     startTime: timeRange.startTime,
     endTime: timeRange.endTime,
     timeRange: timeRange.formatted,
@@ -81,7 +84,10 @@ export function buildStudentSnapshot(params: {
     submittedAt: Date.now(),
     locationLabel: location?.name ?? '',
     packageType: packageData?.type ?? '',
+    packageAgeCategory: packageData?.ageCategory ?? 'ALL',
     packagePrice: packageData?.price ?? 0,
+    packageRegistrationFee: packageData?.registrationFee ?? 100000,
+    packageSessionCount: packageData?.sessionCount ?? 4,
     instructorName: instructor?.fullName ?? '',
     instructorProfilePictureUrl: instructor?.profilePictureUrl ?? '',
     instructorLicense: instructor?.instructorProfile?.license ?? '',

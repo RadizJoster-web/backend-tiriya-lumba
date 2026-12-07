@@ -45,6 +45,16 @@ export const registerStudentSchema = z.object({
     message: 'Tanggal mulai kelas wajib diisi',
   }),
   firstMeetSession: z.string({ message: 'Sesi wajib diisi' }).max(50),
+  flexibleSchedules: z
+    .array(
+      z.object({
+        date: z.string().min(8, { message: 'Tanggal pertemuan tidak valid' }),
+        sessionName: z.string().min(1, { message: 'Sesi pertemuan wajib diisi' }).max(50),
+      }),
+    )
+    .max(10)
+    .optional()
+    .nullable(),
   instructorId: z.string({ message: 'Instruktur wajib diisi' }).uuid(),
 
   paymentMethod: z.enum(['QRIS', 'BANK_TRANSFER', 'CASH'], {
