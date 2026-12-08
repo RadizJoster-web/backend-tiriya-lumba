@@ -31,6 +31,13 @@ router.put(
   rescheduleScheduleController,
 );
 
+router.post(
+  '/reschedule',
+  authMiddleware,
+  authorize('INSTRUCTOR'),
+  rescheduleScheduleController,
+);
+
 // Tier 3: Endpoint Management (Admin & Pool Manager Scoped)
 router.get(
   '/management',
