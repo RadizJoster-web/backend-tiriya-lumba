@@ -1,5 +1,6 @@
 import { prisma } from '../../config/prisma';
 import { AppError } from '../../utils/appError';
+import { registrationMatchesSlot } from './rescheduleGuard';
 
 export const ONE_MONTH_MS = 30 * 24 * 60 * 60 * 1000;
 export const DAYS_ID = [
@@ -57,21 +58,14 @@ export const getRescheduleStatusService = async (userId: string) => {
       locationId: true,
       firstMeetDate: true,
       firstMeetSession: true,
+      flexibleSchedules: true,
     },
   });
 
   const schedules = user.schedules.map((s) => {
-    const hasActiveStudentBooking = activeRegistrations.some((reg) => {
-      if (!reg.firstMeetDate) return false;
-      const d = new Date(reg.firstMeetDate);
-      const dayName = DAYS_ID[d.getDay()];
-      return (
-        reg.locationId === s.locationId &&
-        reg.firstMeetSession?.trim().toLowerCase() ===
-          s.sessionName.trim().toLowerCase() &&
-        dayName?.trim().toLowerCase() === s.dayOfWeek.trim().toLowerCase()
-      );
-    });
+    const hasActiveStudentBooking = activeRegistrations.some((reg) =>
+      registrationMatchesSlot(reg, s),
+    );
 
     return {
       id: s.id,
@@ -83,11 +77,18 @@ export const getRescheduleStatusService = async (userId: string) => {
     };
   });
 
+  const currentLocationIds = Array.from(new Set(schedules.map((s) => s.locationId)));
+  const currentSlots = Array.from(
+    new Set(schedules.map((s) => `${s.locationId}|${s.dayOfWeek}|${s.sessionName}`)),
+  );
+
   return {
     canReschedule,
     remainingTokens,
     lastRescheduledAt: user.instructorProfile.lastRescheduledAt,
     nextAvailableAt,
+    currentLocationIds,
+    currentSlots,
     schedules,
   };
 };
