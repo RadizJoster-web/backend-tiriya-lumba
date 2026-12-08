@@ -25,10 +25,18 @@ export function calculateAgeYears(birthDateStr: string): number {
   return Math.max(0, age);
 }
 
+export const MIN_STUDENT_AGE = 4;
+
 export function validatePackageAgeCategory(birthDateStr: string, ageCategory?: string | null) {
+  const age = calculateAgeYears(birthDateStr);
+  if (age < MIN_STUDENT_AGE) {
+    throw new AppError(
+      400,
+      `Usia minimal pendaftaran murid adalah ${MIN_STUDENT_AGE} tahun (sudah dapat berbicara dan diajak komunikasi).`,
+    );
+  }
   const cat = (ageCategory ?? 'ALL').toUpperCase();
   if (cat === 'ALL') return;
-  const age = calculateAgeYears(birthDateStr);
   if (cat === 'ANAK' && age >= 15) {
     throw new AppError(400, 'Paket ini khusus kategori Anak (usia di bawah 15 tahun).');
   }
