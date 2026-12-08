@@ -25,6 +25,11 @@ enum PaymentMethod {
   CASH
 }
 
+enum PaymentCategory {
+  DIGITAL
+  BANK_TRANSFER
+}
+
 enum RegistrationStatus {
   PENDING
   APPROVED
@@ -204,4 +209,19 @@ model Attendance {
   @@index([date, locationName])
   @@index([studentProfileId])
   @@index([instructorId])
+}
+
+model PaymentChannel {
+  id            String          @id @default(uuid()) @db.VarChar(36)
+  category      PaymentCategory
+  name          String          @db.VarChar(80)
+  accountNumber String?         @db.VarChar(80)
+  accountHolder String?         @db.VarChar(100)
+  qrImageUrl    String?         @db.VarChar(255)
+  instructions  String?         @db.Text
+  isActive      Boolean         @default(true)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@index([category, isActive])
 }

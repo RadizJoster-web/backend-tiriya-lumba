@@ -7,6 +7,7 @@ import { uploadStudentPayment } from '../controllers/uploadController/uploadStud
 import { uploadInstructorCv } from '../controllers/uploadController/uploadInstructorCv';
 import { uploadInstructorProfile } from '../controllers/uploadController/uploadInstructorProfile';
 import { uploadLocationImage } from '../controllers/uploadController/uploadLocationImage';
+import { uploadPaymentChannelImage } from '../controllers/uploadController/uploadPaymentChannelImage';
 
 const router = Router();
 
@@ -59,6 +60,17 @@ router.post(
   ]),
   validateMagicBytesMiddleware,
   uploadLocationImage,
+);
+
+router.post(
+  ['/payment-channel', '/payment-method'],
+  authorize('ADMIN'),
+  upload.fields([
+    { name: 'image', maxCount: 1 },
+    { name: 'qrImage', maxCount: 1 },
+  ]),
+  validateMagicBytesMiddleware,
+  uploadPaymentChannelImage,
 );
 
 export default router;
