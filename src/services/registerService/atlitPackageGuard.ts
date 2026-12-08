@@ -112,10 +112,10 @@ export async function validateAndNormalizeAtlitSchedules(params: {
     throw new AppError(400, 'Kelas Atlit wajib memilih 2 jadwal pertemuan per minggu.');
   }
 
-  if (firstSlot.date === secondSlot.date) {
+  if (firstSlot.date === secondSlot.date && firstSlot.sessionName === secondSlot.sessionName) {
     throw new AppError(
       400,
-      'Pertemuan 1 dan Pertemuan 2 harus pada 2 tanggal berbeda dalam minggu yang sama.',
+      'Jika memilih tanggal yang sama, sesi Pertemuan 1 dan Pertemuan 2 harus berbeda.',
     );
   }
 
@@ -127,7 +127,7 @@ export async function validateAndNormalizeAtlitSchedules(params: {
     );
   }
 
-  baseSlots.sort((a, b) => a.date.localeCompare(b.date));
+  baseSlots.sort((a, b) => a.date.localeCompare(b.date) || a.sessionName.localeCompare(b.sessionName));
 
   const expanded: FlexibleScheduleSlot[] = [];
   for (let week = 0; week < ATLIT_WEEKS_PER_MONTH; week++) {
