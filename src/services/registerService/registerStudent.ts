@@ -30,22 +30,13 @@ export const registerStudentService = async (userId: string, body: unknown) => {
   ]);
 
   if (!existingUser) throw new AppError(404, 'Pengguna tidak ditemukan.');
-  if (
-    existingUser.role === 'STUDENT' &&
-    (existingUser.studentProfile?.activeSessions ?? 0) > 0
-  ) {
-    throw new AppError(
-      400,
-      'Email sudah terdaftar sebagai murid aktif dengan sisa pertemuan yang masih berjalan.',
-    );
+  if (existingUser.role === 'STUDENT' && (existingUser.studentProfile?.activeSessions ?? 0) > 0) {
+    throw new AppError(400, 'Email sudah terdaftar sebagai murid aktif dengan sisa pertemuan yang masih berjalan.');
   }
 
   const latestStudentReg = existingUser.registrations?.[0];
   if (latestStudentReg && latestStudentReg.status === 'PENDING') {
-    throw new AppError(
-      400,
-      'Pendaftaran Anda sedang diproses dan menunggu verifikasi admin.',
-    );
+    throw new AppError(400, 'Pendaftaran Anda sedang diproses dan menunggu verifikasi admin.');
   }
 
   if (!location) throw new AppError(404, 'Lokasi tidak ditemukan');
@@ -72,15 +63,21 @@ export const registerStudentService = async (userId: string, body: unknown) => {
     });
   }
 
-  await validateStudentCapacityAndClash({
-    userId,
-    instructorId: data.instructorId,
-    instructorName: instructor.fullName,
-    locationId: data.locationId,
-    firstMeetDate: effectiveFirstDate,
-    firstMeetSession: effectiveFirstSession,
-    packageType: packageData.type,
-  });
+  const slotsToCheck = normalizedFlexible
+    ? normalizedFlexible.slice(0, 2)
+    : [{ date: effectiveFirstDate, sessionName: effectiveFirstSession }];
+
+  for (const slot of slotsToCheck) {
+    await validateStudentCapacityAndClash({
+      userId,
+      instructorId: data.instructorId,
+      instructorName: instructor.fullName,
+      locationId: data.locationId,
+      firstMeetDate: slot.date,
+      firstMeetSession: slot.sessionName,
+      packageType: packageData.type,
+    });
+  }
 
   const result = await runTransactionWithRetry(async (tx) => {
     const updatedUser = await tx.user.update({

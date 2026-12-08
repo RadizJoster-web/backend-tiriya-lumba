@@ -62,7 +62,6 @@ export async function validateStudentCapacityAndClash(
     where: {
       instructorId: params.instructorId,
       locationId: params.locationId,
-      firstMeetSession: params.firstMeetSession,
       status: { in: ['PENDING', 'APPROVED'] },
       type: 'NEW_STUDENT',
       userId: { not: params.userId },
@@ -70,6 +69,8 @@ export async function validateStudentCapacityAndClash(
     select: {
       id: true,
       firstMeetDate: true,
+      firstMeetSession: true,
+      flexibleSchedules: true,
       packageId: true,
       status: true,
       user: {
@@ -82,14 +83,28 @@ export async function validateStudentCapacityAndClash(
     },
   });
 
+  const targetSession = params.firstMeetSession.trim().toLowerCase();
   const sameDayBookings = existingBookings.filter((b) => {
-    if (!b.firstMeetDate) return false;
-    const bDate = new Date(b.firstMeetDate);
-    const bDay = DAYS_ID[bDate.getDay()];
-    if (!bDay || bDay !== dayOfWeek) return false;
     const activeSessions = b.user?.studentProfile?.activeSessions ?? 0;
     if (b.status === 'APPROVED' && activeSessions <= 0) return false;
-    return true;
+    if (Array.isArray(b.flexibleSchedules) && b.flexibleSchedules.length > 0) {
+      return b.flexibleSchedules.some((raw) => {
+        if (!raw || typeof raw !== 'object') return false;
+        const item = raw as { date?: unknown; sessionName?: unknown };
+        if (typeof item.date !== 'string') return false;
+        const d = new Date(`${item.date.slice(0, 10)}T00:00:00+07:00`);
+        return (
+          DAYS_ID[d.getDay()] === dayOfWeek &&
+          String(item.sessionName ?? '').trim().toLowerCase() === targetSession
+        );
+      });
+    }
+    if (!b.firstMeetDate) return false;
+    const bDate = new Date(b.firstMeetDate);
+    return (
+      DAYS_ID[bDate.getDay()] === dayOfWeek &&
+      (b.firstMeetSession ?? '').trim().toLowerCase() === targetSession
+    );
   });
 
   const hasExistingPrivat = sameDayBookings.some((b) =>
