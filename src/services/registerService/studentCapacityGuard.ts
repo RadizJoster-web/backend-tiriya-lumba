@@ -122,7 +122,7 @@ export async function validateStudentCapacityAndClash(
     if (hasExistingPrivat) {
       throw new AppError(
         400,
-        `Sesi hari ${dayOfWeek} (${params.firstMeetSession}) bersama pelatih ${params.instructorName} telah dipesan sebagai Kelas Privat (eksklusif) dan tidak dapat digabung dengan kelas Reguler.`,
+        `Sesi hari ${dayOfWeek} (${params.firstMeetSession}) bersama pelatih ${params.instructorName} telah dipesan sebagai Kelas Privat (eksklusif) dan tidak dapat digabung dengan kelas Reguler/Atlit.`,
       );
     }
 

@@ -30,7 +30,7 @@ const getTransporter = () => {
 export const sendOtpEmail = async (toEmail: string, otpCode: string) => {
   const transporter = getTransporter();
   const fromEmail =
-    process.env.EMAIL_USER || process.env.SMTP_USER || 'noreply@tiryalumba.com';
+    process.env.EMAIL_USER || process.env.SMTP_USER || 'noreply@tiryalumba.id';
 
   const mailOptions = {
     from: `"Tirya Lumba" <${fromEmail}>`,
@@ -55,7 +55,7 @@ export const sendResetPasswordEmail = async (
 ) => {
   const transporter = getTransporter();
   const fromEmail =
-    process.env.EMAIL_USER || process.env.SMTP_USER || 'noreply@tiryalumba.com';
+    process.env.EMAIL_USER || process.env.SMTP_USER || 'noreply@tiryalumba.id';
 
   const mailOptions = {
     from: `"Tirya Lumba" <${fromEmail}>`,
