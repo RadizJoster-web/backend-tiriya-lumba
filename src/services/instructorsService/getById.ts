@@ -82,7 +82,6 @@ export const getInstructorByIdForManagementService = async (
         locationId: true,
         firstMeetDate: true,
         firstMeetSession: true,
-        flexibleSchedules: true,
       },
     }),
   ]);
@@ -100,21 +99,10 @@ export const getInstructorByIdForManagementService = async (
 
     const matchedStudents = new Set<string>();
     for (const reg of activeStudentRegs) {
-      if (reg.locationId !== s.locationId) continue;
-      if (Array.isArray(reg.flexibleSchedules) && reg.flexibleSchedules.length > 0) {
-        const hit = reg.flexibleSchedules.some((raw) => {
-          if (!raw || typeof raw !== 'object') return false;
-          const item = raw as { date?: unknown; sessionName?: unknown };
-          if (typeof item.date !== 'string') return false;
-          const d = new Date(`${item.date.slice(0, 10)}T00:00:00+07:00`);
-          return DAYS_ID[d.getDay()]?.toLowerCase() === normDay && String(item.sessionName ?? '').trim().toLowerCase() === normSess;
-        });
-        if (hit) matchedStudents.add(reg.userId);
-      } else if (reg.firstMeetDate) {
-        const bDay = DAYS_ID[new Date(reg.firstMeetDate).getDay()]?.toLowerCase();
-        if (bDay === normDay && (reg.firstMeetSession ?? '').trim().toLowerCase() === normSess) {
-          matchedStudents.add(reg.userId);
-        }
+      if (reg.locationId !== s.locationId || !reg.firstMeetDate) continue;
+      const bDay = DAYS_ID[new Date(reg.firstMeetDate).getDay()]?.toLowerCase();
+      if (bDay === normDay && (reg.firstMeetSession ?? '').trim().toLowerCase() === normSess) {
+        matchedStudents.add(reg.userId);
       }
     }
 

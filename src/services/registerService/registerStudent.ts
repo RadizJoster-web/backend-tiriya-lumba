@@ -4,7 +4,7 @@ import { AppError } from '../../utils/appError';
 import { registerStudentSchema } from './registerSchema';
 import { validateStudentCapacityAndClash } from './studentCapacityGuard';
 import { validateFirstMeetSessionTime } from './sessionTimeGuard';
-import { validateAndNormalizeAtlitSchedules, validatePackageAgeCategory } from './atlitPackageGuard';
+import { validatePackageAgeCategory } from './packageAgeGuard';
 import { runTransactionWithRetry } from '../../utils/prismaTransaction';
 
 export const registerStudentService = async (userId: string, body: unknown) => {
@@ -24,9 +24,7 @@ export const registerStudentService = async (userId: string, body: unknown) => {
     }),
     prisma.location.findUnique({ where: { id: data.locationId } }),
     prisma.package.findUnique({ where: { id: data.packageId } }),
-    prisma.user.findFirst({
-      where: { id: data.instructorId, role: 'INSTRUCTOR' },
-    }),
+    prisma.user.findFirst({ where: { id: data.instructorId, role: 'INSTRUCTOR' } }),
   ]);
 
   if (!existingUser) throw new AppError(404, 'Pengguna tidak ditemukan.');
@@ -45,39 +43,21 @@ export const registerStudentService = async (userId: string, body: unknown) => {
 
   validatePackageAgeCategory(data.birthDate, packageData.ageCategory);
 
-  const normalizedFlexible = await validateAndNormalizeAtlitSchedules({
-    packageType: packageData.type,
-    sessionCount: packageData.sessionCount,
+  await validateFirstMeetSessionTime({
+    firstMeetDate: data.firstMeetDate,
+    firstMeetSession: data.firstMeetSession,
     locationId: data.locationId,
-    flexibleSchedules: data.flexibleSchedules,
   });
 
-  const effectiveFirstDate = normalizedFlexible?.[0]?.date ?? data.firstMeetDate;
-  const effectiveFirstSession = normalizedFlexible?.[0]?.sessionName ?? data.firstMeetSession;
-
-  if (!normalizedFlexible) {
-    await validateFirstMeetSessionTime({
-      firstMeetDate: effectiveFirstDate,
-      firstMeetSession: effectiveFirstSession,
-      locationId: data.locationId,
-    });
-  }
-
-  const slotsToCheck = normalizedFlexible
-    ? normalizedFlexible.slice(0, 2)
-    : [{ date: effectiveFirstDate, sessionName: effectiveFirstSession }];
-
-  for (const slot of slotsToCheck) {
-    await validateStudentCapacityAndClash({
-      userId,
-      instructorId: data.instructorId,
-      instructorName: instructor.fullName,
-      locationId: data.locationId,
-      firstMeetDate: slot.date,
-      firstMeetSession: slot.sessionName,
-      packageType: packageData.type,
-    });
-  }
+  await validateStudentCapacityAndClash({
+    userId,
+    instructorId: data.instructorId,
+    instructorName: instructor.fullName,
+    locationId: data.locationId,
+    firstMeetDate: data.firstMeetDate,
+    firstMeetSession: data.firstMeetSession,
+    packageType: packageData.type,
+  });
 
   const result = await runTransactionWithRetry(async (tx) => {
     const updatedUser = await tx.user.update({
@@ -113,22 +93,21 @@ export const registerStudentService = async (userId: string, body: unknown) => {
       },
     });
 
-    const regData = {
-      status: 'PENDING' as const,
-      rejectionReason: null,
-      packageId: data.packageId,
-      locationId: data.locationId,
-      instructorId: data.instructorId,
-      firstMeetDate: new Date(effectiveFirstDate),
-      firstMeetSession: effectiveFirstSession,
-      flexibleSchedules: normalizedFlexible ? (normalizedFlexible as unknown as Prisma.InputJsonValue) : Prisma.JsonNull,
-      paymentMethod: data.paymentMethod,
-      paymentProofUrl: data.paymentProofUrl,
-    };
-
-    // Selalu buat record pendaftaran baru agar riwayat pendaftaran yang ditolak/sebelumnya tidak hilang
     const registration = await tx.registration.create({
-      data: { userId, type: 'NEW_STUDENT', ...regData },
+      data: {
+        userId,
+        type: 'NEW_STUDENT',
+        status: 'PENDING',
+        rejectionReason: null,
+        packageId: data.packageId,
+        locationId: data.locationId,
+        instructorId: data.instructorId,
+        firstMeetDate: new Date(data.firstMeetDate),
+        firstMeetSession: data.firstMeetSession,
+        flexibleSchedules: Prisma.JsonNull,
+        paymentMethod: data.paymentMethod,
+        paymentProofUrl: data.paymentProofUrl,
+      },
     });
 
     return { user: updatedUser, studentProfile, registration };

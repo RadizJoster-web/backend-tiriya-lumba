@@ -1,5 +1,4 @@
 import { Prisma } from '@prisma/client';
-import { isAtlitPackageType } from '../registerService/atlitPackageGuard';
 
 export interface AttendanceRowInput {
   peran?: string;
@@ -32,7 +31,6 @@ export async function processAttendanceRecord(
 
   let studentProfileId: string | undefined = undefined;
   let targetProfile = null;
-  let isAtlitStudent = false;
 
   if (peran === 'Murid') {
     targetProfile = await tx.studentProfile.findFirst({
@@ -42,37 +40,14 @@ export async function processAttendanceRecord(
           ? {
               user: {
                 registrations: {
-                  some: {
-                    locationId: currentUser.locationId!,
-                    status: 'APPROVED',
-                  },
+                  some: { locationId: currentUser.locationId!, status: 'APPROVED' },
                 },
               },
             }
           : {}),
       },
-      include: {
-        user: {
-          select: {
-            registrations: {
-              where: { status: 'APPROVED', type: { in: ['NEW_STUDENT', 'RENEWAL'] } },
-              orderBy: { createdAt: 'desc' },
-              take: 1,
-              select: { packageId: true },
-            },
-          },
-        },
-      },
     });
-
-    if (targetProfile) {
-      studentProfileId = targetProfile.id;
-      const pkgId = targetProfile.user?.registrations?.[0]?.packageId;
-      if (pkgId) {
-        const pkg = await tx.package.findUnique({ where: { id: pkgId }, select: { type: true } });
-        isAtlitStudent = isAtlitPackageType(pkg?.type);
-      }
-    }
+    if (targetProfile) studentProfileId = targetProfile.id;
   }
 
   const existingAttendance = await tx.attendance.findFirst({
@@ -88,8 +63,7 @@ export async function processAttendanceRecord(
     const wasHadir = existingAttendance.status === 'Hadir';
     const isNowHadir = status === 'Hadir';
 
-    // Kelas Atlit: Hadir maupun Tidak Hadir sama-sama terhitung 1 sesi (hangus), jadi edit status tidak mengubah sisa sesi
-    if (targetProfile && !isAtlitStudent) {
+    if (targetProfile) {
       if (!wasHadir && isNowHadir && targetProfile.activeSessions > 0) {
         await tx.studentProfile.update({
           where: { id: targetProfile.id },
@@ -108,9 +82,7 @@ export async function processAttendanceRecord(
       data: { status, date: now },
     });
   } else {
-    // Kelas Atlit: sesi tetap berkurang 1 walau Tidak Hadir (hangus / tidak ada ganti hari)
-    const shouldDeduct = isAtlitStudent || status === 'Hadir';
-    if (targetProfile && shouldDeduct && targetProfile.activeSessions > 0) {
+    if (targetProfile && status === 'Hadir' && targetProfile.activeSessions > 0) {
       await tx.studentProfile.update({
         where: { id: targetProfile.id },
         data: { activeSessions: { decrement: 1 } },

@@ -18,8 +18,6 @@ export const getAvailableInstructorsQuerySchema = z.object({
     .uuid({ message: 'Format Location ID harus UUID' }),
   dayOfWeek: z.string({ message: 'Hari wajib diisi' }),
   sessionName: z.string({ message: 'Nama sesi wajib diisi' }),
-  secondDayOfWeek: z.string().optional(),
-  secondSessionName: z.string().optional(),
   packageType: z.string().optional(),
 });
 

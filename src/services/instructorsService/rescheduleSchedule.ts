@@ -55,7 +55,6 @@ export const rescheduleScheduleService = async (
       locationId: true,
       firstMeetDate: true,
       firstMeetSession: true,
-      flexibleSchedules: true,
     },
   });
 

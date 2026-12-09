@@ -58,7 +58,6 @@ export const getRescheduleStatusService = async (userId: string) => {
       locationId: true,
       firstMeetDate: true,
       firstMeetSession: true,
-      flexibleSchedules: true,
     },
   });
 

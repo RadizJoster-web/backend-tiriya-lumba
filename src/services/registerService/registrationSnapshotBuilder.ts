@@ -68,9 +68,6 @@ export function buildStudentSnapshot(params: {
       ? new Date(registration.firstMeetDate).toISOString().split('T')[0]
       : '',
     firstMeetSession: registration.firstMeetSession ?? '',
-    flexibleSchedules: Array.isArray(registration.flexibleSchedules)
-      ? registration.flexibleSchedules
-      : undefined,
     startTime: timeRange.startTime,
     endTime: timeRange.endTime,
     timeRange: timeRange.formatted,

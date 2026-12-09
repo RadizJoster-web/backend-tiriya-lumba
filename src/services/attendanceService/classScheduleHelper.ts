@@ -12,7 +12,6 @@ export interface ClassMemberItem {
   nama: string;
   peran: 'Pelatih' | 'Murid';
   status: 'Hadir' | 'Tidak Hadir';
-  isAtlit?: boolean;
 }
 
 export interface ClassScheduleGroup {
@@ -50,7 +49,6 @@ export function addClassStudent(
     instructorName: string;
     studentId: string;
     studentName: string;
-    isAtlit?: boolean;
     sessionTimes: SessionTimeRef[];
     wibNow: WibNowInfo;
     statusMap: Map<string, string>;
@@ -108,7 +106,6 @@ export function addClassStudent(
       nama: params.studentName,
       peran: 'Murid',
       status: studStatus,
-      isAtlit: Boolean(params.isAtlit),
     });
   }
 }

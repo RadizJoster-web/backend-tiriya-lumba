@@ -2,7 +2,9 @@ import { z } from 'zod';
 
 export const createPackageSchema = z.object({
   locationId: z.string().min(1, { message: 'Kolam tidak boleh kosong' }),
-  type: z.string().min(1, { message: 'Type tidak boleh kosong' }),
+  type: z.enum(['Reguler', 'Privat'], {
+    message: 'Tipe paket hanya mendukung Reguler atau Privat',
+  }),
   ageCategory: z.enum(['ALL', 'ANAK', 'DEWASA']).default('ALL').optional(),
   price: z.number().min(1, { message: 'Harga tidak boleh kosong' }),
   registrationFee: z
