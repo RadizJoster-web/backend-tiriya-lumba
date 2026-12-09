@@ -1,7 +1,7 @@
 # Backend Server PRD — PT Tirya Lumba REST API
 ## Dokumen Kebutuhan Produk & Arsitektur Teknis Server
 
-> **Status:** Resmi — Versi 2.5  
+> **Status:** Resmi — Versi 2.6  
 > **Lingkungan:** Node.js, Express.js, TypeScript, Prisma ORM, TiDB Cloud (MySQL), Cloudflare R2  
 > **Port Standar:** 5000 (Base URL: `/api`)
 
@@ -18,6 +18,7 @@ Backend bertindak sebagai penyedia layanan terpusat untuk Landing Page (`client/
 - **Manajemen Metode Pembayaran (`PaymentChannel`):**
   - `GET /api/payment-methods` (publik, aktif saja) & CRUD `/api/payment-methods/manage` (khusus `ADMIN`).
   - Upload gambar QRIS ke R2 folder `payment-channels/` via `POST /api/upload-file/payment-channel`.
+  - Pendaftaran murid (`Registration`) memvalidasi dan menyimpan `paymentChannelId` & `paymentChannelName` sesuai kategori aktif (`DIGITAL` / `BANK_TRANSFER`).
 - **Manajemen Pelatih & Reschedule:**
   - `GET /api/instructor/management/:id` menyertakan `startTime`, `endTime`, dan `totalStudents` per slot jadwal.
   - `GET /api/instructors/reschedule/status` mengembalikan `currentLocationIds`/`currentSlots`; update via `PUT`/`POST /api/instructors/reschedule`.
