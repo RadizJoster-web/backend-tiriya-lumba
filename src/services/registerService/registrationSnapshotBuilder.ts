@@ -73,6 +73,8 @@ export function buildStudentSnapshot(params: {
     timeRange: timeRange.formatted,
     instructorId: registration.instructorId ?? '',
     paymentMethod: registration.paymentMethod ?? 'BANK_TRANSFER',
+    paymentChannelId: registration.paymentChannelId ?? '',
+    paymentChannelName: registration.paymentChannelName ?? '',
     paymentProofUrl: registration.paymentProofUrl ?? '',
     profilePictureUrl: user?.profilePictureUrl ?? '',
     registrationId: registration.id,

@@ -59,6 +59,27 @@ export const registerStudentService = async (userId: string, body: unknown) => {
     packageType: packageData.type,
   });
 
+  let paymentChannelId: string | null = null;
+  let paymentChannelName: string | null = null;
+  if (data.paymentMethod !== 'CASH') {
+    const category = data.paymentMethod === 'QRIS' ? 'DIGITAL' : 'BANK_TRANSFER';
+    const channels = await prisma.paymentChannel.findMany({
+      where: { category, isActive: true },
+      select: { id: true, name: true },
+    });
+    if (channels.length > 0 && !data.paymentChannelId) {
+      throw new AppError(400, 'Silakan pilih media pembayaran terlebih dahulu.');
+    }
+    if (data.paymentChannelId) {
+      const matched = channels.find((c) => c.id === data.paymentChannelId);
+      if (!matched) {
+        throw new AppError(400, 'Media pembayaran tidak valid atau sudah tidak aktif.');
+      }
+      paymentChannelId = matched.id;
+      paymentChannelName = matched.name;
+    }
+  }
+
   const result = await runTransactionWithRetry(async (tx) => {
     const updatedUser = await tx.user.update({
       where: { id: userId },
@@ -106,6 +127,8 @@ export const registerStudentService = async (userId: string, body: unknown) => {
         firstMeetSession: data.firstMeetSession,
         flexibleSchedules: Prisma.JsonNull,
         paymentMethod: data.paymentMethod,
+        paymentChannelId,
+        paymentChannelName,
         paymentProofUrl: data.paymentProofUrl,
       },
     });

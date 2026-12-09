@@ -50,6 +50,8 @@ export const registerStudentSchema = z.object({
   paymentMethod: z.enum(['QRIS', 'BANK_TRANSFER', 'CASH'], {
     message: 'Metode pembayaran wajib diisi',
   }),
+  paymentChannelId: z.string().uuid().optional().nullable(),
+  paymentChannelName: z.string().max(100).optional().nullable(),
   paymentProofUrl: z.string({ message: 'Bukti pembayaran wajib diisi' }).max(500),
 });
 
