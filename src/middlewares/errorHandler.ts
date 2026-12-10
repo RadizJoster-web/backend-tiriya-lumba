@@ -42,6 +42,10 @@ export const errorHandler = (
         statusCode = 404;
         errMessage = 'Data yang anda cari tidak ditemukan di database';
         break;
+      case 'P2000':
+        statusCode = 400;
+        errMessage = 'Data yang dimasukkan terlalu panjang untuk disimpan di database.';
+        break;
       case 'P2003':
         statusCode = 400;
         errMessage = 'Gagal menyimpan data karena relasi data terkait tidak valid';

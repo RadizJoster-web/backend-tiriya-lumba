@@ -22,7 +22,7 @@ export const createLocationSchema = z.object({
     })
     .trim()
     .url({ message: 'Format URL Google Maps tidak valid' })
-    .max(500, { message: 'URL Google Maps terlalu panjang (maksimal 500 karakter)' })
+    .max(2000, { message: 'URL Google Maps terlalu panjang (maksimal 2000 karakter)' })
     .refine((val) => /^https?:\/\//i.test(val), {
       message: 'URL Google Maps harus menggunakan protokol HTTP atau HTTPS',
     }),
