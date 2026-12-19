@@ -3,20 +3,20 @@ import { z } from 'zod';
 export const createPoolManagerSchema = z.object({
   fullName: z
     .string({ message: 'Nama lengkap wajib diisi' })
+    .trim()
     .min(2, { message: 'Nama lengkap minimal 2 karakter' }),
-  email: z
-    .string({ message: 'Email wajib diisi' })
-    .email({ message: 'Format email tidak valid' }),
   password: z
     .string({ message: 'Password wajib diisi' })
     .min(6, { message: 'Password minimal 6 karakter' }),
   phone: z
-    .string({ message: 'No. telepon wajib diisi' })
-    .min(10, { message: 'No. telepon minimal 10 digit' })
-    .max(15, { message: 'No. telepon maksimal 15 digit' }),
+    .string({ message: 'No. HP wajib diisi' })
+    .trim()
+    .min(8, { message: 'No. HP minimal 8 digit' })
+    .max(16, { message: 'No. HP maksimal 16 digit' }),
   locationId: z
-    .string({ message: 'Location ID wajib diisi' })
+    .string({ message: 'Lokasi kolam wajib diisi' })
     .uuid({ message: 'Format Location ID harus berupa UUID' }),
+  profilePictureUrl: z.string().max(500).optional().nullable(),
   isActive: z.boolean().optional().default(true),
 });
 
@@ -29,8 +29,8 @@ export const paramIdSchema = z.object({
 export const userSelectWithoutPassword = {
   id: true,
   fullName: true,
-  email: true,
   phone: true,
+  profilePictureUrl: true,
   role: true,
   isVerified: true,
   isActive: true,

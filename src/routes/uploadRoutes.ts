@@ -15,7 +15,7 @@ const router = Router();
 router.use(authMiddleware);
 
 router.post(
-  ['/student/profile', '/student/profil'],
+  ['/student/profile', '/student/profil', '/pool-manager/profile'],
   upload.fields([
     { name: 'profilePicture', maxCount: 1 },
     { name: 'profilePictures', maxCount: 1 },

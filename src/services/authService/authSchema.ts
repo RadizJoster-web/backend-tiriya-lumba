@@ -15,7 +15,7 @@ export const registerSchema = z.object({
 });
 
 export const loginSchema = z.object({
-  email: z.string().trim().email({ message: 'Format email tidak valid.' }),
+  email: z.string().trim().min(3, { message: 'Email atau No. HP wajib diisi.' }),
   password: z.string().min(1, { message: 'Password tidak boleh kosong' }),
 });
 

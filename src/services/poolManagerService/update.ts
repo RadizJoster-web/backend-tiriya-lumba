@@ -1,6 +1,7 @@
 import bcrypt from 'bcrypt';
 import { prisma } from '../../config/prisma';
 import { AppError } from '../../utils/appError';
+import { buildPhoneVariants, normalizePhone } from '../../utils/phoneHelper';
 import {
   paramIdSchema,
   updatePoolManagerSchema,
@@ -19,34 +20,40 @@ export const updatePoolManagerService = async (
   });
 
   if (!currentManager) {
-    throw new AppError(404, 'Manager kolam renang tidak ditemukan.');
+    throw new AppError(404, 'Pengelola kolam renang tidak ditemukan.');
   }
 
-  if (validatedData.email && validatedData.email !== currentManager.email) {
-    const duplicateEmail = await prisma.user.findUnique({
-      where: { email: validatedData.email },
-    });
+  const updatePayload: Record<string, unknown> = {};
 
-    if (duplicateEmail) {
-      throw new AppError(400, 'Email sudah digunakan oleh akun lain.');
+  if (validatedData.phone !== undefined) {
+    const normalizedPhone = normalizePhone(validatedData.phone);
+    const duplicatePhone = await prisma.user.findFirst({
+      where: {
+        id: { not: id },
+        phone: { in: buildPhoneVariants(normalizedPhone) },
+        role: { in: ['POOL_MANAGER', 'ADMIN'] },
+      },
+    });
+    if (duplicatePhone) {
+      throw new AppError(400, 'No. HP sudah digunakan oleh akun pengelola/admin lain.');
     }
+    updatePayload.phone = normalizedPhone;
   }
 
   if (validatedData.locationId) {
     const locationExists = await prisma.location.findUnique({
       where: { id: validatedData.locationId },
     });
-
     if (!locationExists) {
       throw new AppError(404, 'Lokasi kolam renang tujuan tidak ditemukan.');
     }
+    updatePayload.locationId = validatedData.locationId;
   }
 
-  const updatePayload: any = {};
   if (validatedData.fullName !== undefined) updatePayload.fullName = validatedData.fullName;
-  if (validatedData.email !== undefined) updatePayload.email = validatedData.email;
-  if (validatedData.phone !== undefined) updatePayload.phone = validatedData.phone;
-  if (validatedData.locationId !== undefined) updatePayload.locationId = validatedData.locationId;
+  if (validatedData.profilePictureUrl !== undefined) {
+    updatePayload.profilePictureUrl = validatedData.profilePictureUrl || null;
+  }
   if (validatedData.isActive !== undefined) updatePayload.isActive = validatedData.isActive;
 
   if (validatedData.password) {
