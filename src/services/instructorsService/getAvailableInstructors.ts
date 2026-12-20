@@ -6,9 +6,15 @@ import {
 } from './slotHelper';
 import { getAvailableInstructorsQuerySchema } from './instructorSchema';
 
-const EMPTY_SLOT: InstructorSlotStats = { hasPrivat: false, regularCount: 0, totalCount: 0 };
+const EMPTY_SLOT: InstructorSlotStats = {
+  hasPrivat: false,
+  hasCrossPoolClash: false,
+  regularCount: 0,
+  totalCount: 0,
+};
 
 function isSlotAvailable(slot: InstructorSlotStats, isPrivat: boolean): boolean {
+  if (slot.hasCrossPoolClash) return false;
   if (isPrivat) return slot.totalCount === 0;
   if (slot.hasPrivat) return false;
   return slot.regularCount < MAX_REGULAR_CAPACITY;
@@ -18,7 +24,7 @@ export const getAvailableInstructorsService = async (query: unknown) => {
   const { locationId, dayOfWeek, sessionName, packageType } =
     getAvailableInstructorsQuerySchema.parse(query);
 
-  const [instructors, packages] = await Promise.all([
+  const [instructors, packages, sessionTimes] = await Promise.all([
     prisma.user.findMany({
       where: {
         role: 'INSTRUCTOR',
@@ -36,6 +42,15 @@ export const getAvailableInstructorsService = async (query: unknown) => {
       },
     }),
     prisma.package.findMany({ select: { id: true, type: true } }),
+    prisma.sessionTime.findMany({
+      select: {
+        locationId: true,
+        dayOfWeek: true,
+        sessionName: true,
+        startTime: true,
+        endTime: true,
+      },
+    }),
   ]);
 
   if (instructors.length === 0) return [];
@@ -44,14 +59,13 @@ export const getAvailableInstructorsService = async (query: unknown) => {
 
   const activeStudentBookings = await prisma.registration.findMany({
     where: {
-      locationId,
-      firstMeetSession: sessionName,
       status: { in: ['PENDING', 'APPROVED'] },
       type: 'NEW_STUDENT',
       instructorId: { in: instructors.map((i) => i.id) },
     },
     select: {
       instructorId: true,
+      locationId: true,
       firstMeetDate: true,
       firstMeetSession: true,
       packageId: true,
@@ -60,7 +74,14 @@ export const getAvailableInstructorsService = async (query: unknown) => {
     },
   });
 
-  const slotMap = calculateInstructorSlots(activeStudentBookings, packageTypeMap, dayOfWeek, sessionName);
+  const slotMap = calculateInstructorSlots(
+    activeStudentBookings,
+    packageTypeMap,
+    dayOfWeek,
+    sessionName,
+    locationId,
+    sessionTimes,
+  );
   const isPrivat = (packageType || '').trim().toUpperCase().includes('PRIVAT');
 
   return instructors
